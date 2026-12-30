@@ -14,7 +14,7 @@ const Table=(()=>{
     const next=list.map(e=>{
       const v=n=>{const x=e.stats.find(s=>s.name===n)?.value;if(!Number.isFinite(x))throw Error('Missing '+n);return x}
       const logo=e.team.logos?.[0]?.href||''
-      return {id:String(e.team.id),name:e.team.shortDisplayName||e.team.displayName,abbr:e.team.abbreviation,logo:/^https:/.test(logo)?logo:'',
+      return {id:String(e.team.id),name:e.team.shortDisplayName||e.team.displayName,abbr:e.team.abbreviation,logo:badge(logo),
         rank:v('rank'),p:v('gamesPlayed'),w:v('wins'),d:v('ties'),l:v('losses'),f:v('pointsFor'),a:v('pointsAgainst'),pts:v('points'),zone:e.note?.description||''}
     }).sort((x,y)=>x.rank-y.rank)
     entries=next; at=Date.now()

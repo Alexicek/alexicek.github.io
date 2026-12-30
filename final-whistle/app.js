@@ -13,6 +13,8 @@ const minute=t=>String(t||'').replace(/'/g,'')+"'"
 const open=new Set(), rows=new Map(), scores=new Map(), goalAt=new Map()
 let league=[], england=[], englandComps=ENGLAND_COMPS, englandAt=0, englandDay='', englandOK=false, goodAt=0, failed=false, tableFailed=false, view=location.hash==='#table'?'table':'scores', timer
 
+// Spurs' navy badge disappears on black, so use the light one the feed also has.
+const badge=u=>/^https:/.test(u||'')?u.replace('/500/367.png','/500-dark/367.png'):''
 async function board(slug,dates){
   const r=await fetch(API+slug+'/scoreboard'+(dates?'?dates='+dates:''),{cache:'no-store',signal:AbortSignal.timeout(9000)})
   if(!r.ok)throw Error(r.status)
@@ -25,7 +27,7 @@ function read(e){
   const side=w=>{
     const x=c.competitors.find(k=>k.homeAway===w), stats={}
     for(const k of x.statistics||[])stats[k.name]=k.displayValue
-    return {id:String(x.team.id),name:x.team.shortDisplayName||x.team.displayName,abbr:x.team.abbreviation,logo:/^https:/.test(x.team.logo||'')?x.team.logo:'',score:x.score??'',pens:x.shootoutScore,stats}
+    return {id:String(x.team.id),name:x.team.shortDisplayName||x.team.displayName,abbr:x.team.abbreviation,logo:badge(x.team.logo),score:x.score??'',pens:x.shootoutScore,stats}
   }
   const home=side('home'),away=side('away'),odd=/POSTPON|SUSPEND|ABANDON|DELAY|CANCEL|INTERRUPT/.test(t.name||'')
   const phase=odd?'off':t.completed||t.state==='post'?'done':t.state==='in'?'live':'pre'
