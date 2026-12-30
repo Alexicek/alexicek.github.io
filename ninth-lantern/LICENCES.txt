@@ -1,7 +1,14 @@
 NINTH LANTERN
-Original rules, code, tunes and tile sounds. Third-party material shipped with this game:
+Original rules, code and tunes. Third-party material shipped with this game:
 
 Three.js 0.188.0 (vendor/three.js): MIT licence, copyright three.js authors. Full text in vendor/three-LICENSE.txt
+Rapier 0.21.0 physics (vendor/rapier.js): Apache-2.0 licence, copyright Dimforge. Full text in vendor/rapier-LICENSE.txt
 Tile engravings (data/faces.webp, data/carve.webp): adapted from FluffyStuff/riichi-mahjong-tiles, public domain (CC0 1.0). Corner marks and the white dragon are new.
 Instrument recordings (data/sound): Versilian Community Sample Library by Versilian Studios, public domain (CC0 1.0), trimmed and retuned.
 Lettering font: see house/FONT-LICENCE.txt
+Tile sounds (data/sound clink, land, slam): cut and mixed from real recordings.
+  "Marble hitting marble" by Scottrex05, freesound.org/s/593486, public domain (CC0 1.0)
+  "Stone on Stone Hit" by xtra1, freesound.org/s/858891, public domain (CC0 1.0)
+  "Stone slab" by Scottrex05, freesound.org/s/593489, public domain (CC0 1.0)
+  Stone capture sounds from Sabaki, copyright (c) 2015-2020 Yichuan Shen, MIT licence:
+  Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
