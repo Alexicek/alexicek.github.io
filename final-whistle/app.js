@@ -11,7 +11,7 @@ const clock=d=>uk(d,{hour:'2-digit',minute:'2-digit'})
 const dayKey=d=>uk(d,{year:'numeric',month:'2-digit',day:'2-digit'}).split('/').reverse().join('')
 const minute=t=>String(t||'').replace(/'/g,'')+"'"
 const open=new Set(), rows=new Map(), scores=new Map(), goalAt=new Map()
-let league=[], england=[], englandComps=ENGLAND_COMPS, englandAt=0, englandDay='', englandOK=false, goodAt=0, failed=false, timer
+let league=[], england=[], englandComps=ENGLAND_COMPS, englandAt=0, englandDay='', englandOK=false, goodAt=0, failed=false, tableFailed=false, view=location.hash==='#table'?'table':'scores', timer
 
 async function board(slug,dates){
   const r=await fetch(API+slug+'/scoreboard'+(dates?'?dates='+dates:''),{cache:'no-store',signal:AbortSignal.timeout(9000)})
@@ -52,10 +52,12 @@ async function check(){
   const askEngland=england.some(hot)||now-englandAt>ENGLAND_CHECK
   const wide=now-englandAt>ENGLAND_CHECK
   const comps=wide?ENGLAND_COMPS:englandComps
-  const [pl,...eng]=await Promise.allSettled([board('eng.1'),...(askEngland?comps.map(c=>Promise.all(days.map(d=>board(c,d))).then(x=>x.flat())):[])])
+  const wantTable=Table.age>(view==='table'?60e3:ENGLAND_CHECK)
+  const [pl,tab,...eng]=await Promise.allSettled([board('eng.1'),wantTable?Table.load():null,...(askEngland?comps.map(c=>Promise.all(days.map(d=>board(c,d))).then(x=>x.flat())):[])])
   const at=Date.now()
   failed=pl.status==='rejected'
   if(!failed)league=pl.value
+  if(wantTable)tableFailed=tab.status==='rejected'
   if(askEngland){
     const got=eng.filter(r=>r.status==='fulfilled')
     if(got.length===eng.length){
@@ -72,6 +74,7 @@ async function check(){
     if(before!==undefined&&total<before)goalAt.delete(g.id)
     scores.set(g.id,total)
   }
+  await Table.learn(league)
   draw()
   }catch(e){failed=true;console.error(e);status()}
   finally{schedule()}
@@ -107,6 +110,7 @@ function draw(){
   }
   for(const [id,el] of rows)if(!seen.has(id)){el.remove();rows.delete(id)}
   if(!england.length)$('england')?.remove()
+  put($('league-table'),Table.html(league))
   status()
 }
 function row(g,one){
@@ -172,11 +176,19 @@ $('now').onclick=async()=>{
   clearTimeout(resting); b.setAttribute('aria-disabled','true'); say('Checking…')
   const shown=new Promise(r=>setTimeout(r,500))
   if(running)await running
-  englandAt=0; await refresh(); await shown
-  say(failed?'No signal':'Up to date',failed?'bad':'good')
-  $('said').textContent=failed?'Could not reach the scores':'Scores are up to date'
+  englandAt=0; Table.stale(); await refresh(); await shown
+  const bad=failed||(view==='table'&&tableFailed)
+  say(bad?'No signal':'Up to date',bad?'bad':'good')
+  $('said').textContent=bad?'Could not reach the scores':'Scores are up to date'
   b.removeAttribute('aria-disabled')
   resting=setTimeout(()=>{say('Refresh');$('said').textContent=''},3000)
 }
+function look(v){
+  view=v
+  for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',b.dataset.view===v)
+  $('games').hidden=v!=='scores'; $('table').hidden=v!=='table'
+}
+for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>{look(b.dataset.view);history.replaceState(null,'',view==='table'?'#table':location.pathname+location.search);if(view==='table'&&Table.age>60e3)refresh()}
+look(view)
 setInterval(status,5000)
 refresh()

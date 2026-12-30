@@ -5,7 +5,7 @@
 #now.good{color:#8ee6a0}#now.bad{color:#ffb4a4}
 .said{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
 .status.lost{color:#ffb4a4;font-weight:700}
-section{margin-top:14px}
+section{margin-top:10px}
 section h2{margin:0 0 4px;line-height:0}
 .day{margin:6px 0 2px}
 .game{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 84px minmax(0,1fr);align-items:center;gap:0 6px;width:100%;min-height:80px;padding:11px 0 18px;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:#0000;touch-action:manipulation}
@@ -37,4 +37,19 @@ section h2{margin:0 0 4px;line-height:0}
 .bar i{display:block;border-radius:2px;background:#6f675a;min-width:2px}.bar i.lead{background:var(--ink)}
 .key{margin:10px 0 0;text-align:center}
 .foot{margin-top:28px;text-align:center}
+.league{width:100%;border-collapse:collapse;font-size:16px;line-height:1.15}
+.league th,.league td{height:44px;padding:0 3px;text-align:right;font-weight:400;white-space:nowrap}
+.league tbody tr{border-bottom:1px solid #2b2721}
+.league thead th{height:30px;font-size:15px;color:var(--soft)}.league abbr{text-decoration:none}
+.league .club{width:100%;text-align:left;white-space:normal}.league tbody .club{font-weight:700}
+.league .club>span{display:flex;align-items:center;gap:8px}
+.league .crest{width:25px;height:25px;font-size:11px}
+.league td.pos{padding-left:9px;border-left:4px solid #0000}.league .pts{font-weight:700;font-size:17px;min-width:32px}
+.league .move{padding:0;font-size:13px;text-align:left;min-width:24px}
+.league td.now{color:#8ee6a0;font-weight:700;padding-right:9px}.up{color:#8ee6a0}.down{color:#ff9d8c}.stale .league .now{color:var(--soft)}
+.league tr.cl .pos{border-color:#6fcf8a}.league tr.el .pos{border-color:#7fb0f5}.league tr.co .pos{border-color:#c3a6f0}.league tr.rel .pos{border-color:#e2604f}
+.zones{display:flex;flex-wrap:wrap;gap:4px 16px;margin:14px 0 0}.zones span::before{content:"";display:inline-block;width:4px;height:14px;margin-right:7px;vertical-align:-2px;background:#6fcf8a}
+.zones .el::before{background:#7fb0f5}.zones .co::before{background:#c3a6f0}.zones .rel::before{background:#e2604f}.zones .g::before{display:none}
+.wide-only{display:none}@media(min-width:600px){.wide-only{display:table-cell}.league th,.league td{padding:0 8px}}
+@media(max-width:350px){.league{font-size:15px}.league th,.league td{padding:0 2px}.league .crest{width:20px;height:20px}.league .club>span{gap:5px}}
 @media(max-width:350px){.game{grid-template-columns:minmax(0,1fr) 76px minmax(0,1fr);gap:0 3px}.team{font-size:15px;gap:5px}.crest{width:24px;height:24px}}

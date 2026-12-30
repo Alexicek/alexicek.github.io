@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
 <link rel="stylesheet" href="house/house.css">
-<link rel="stylesheet" href="app.css?v=2">
+<link rel="stylesheet" href="app.css?v=3">
 </head>
 <body class="house"><main class="page">
 <header class="top-of-page">
@@ -26,8 +26,10 @@
 </header>
 <div class="check"><p id="status" class="status soft small" >Getting the scores…</p><button type="button" id="now">Refresh</button></div>
 <p id="said" class="said" role="status"></p>
+<div class="tabs" role="group" aria-label="Show"><button type="button" data-view="scores" aria-pressed="true">Scores</button><button type="button" data-view="table" aria-pressed="false">Table</button></div>
 <div id="games"></div>
+<section id="table" hidden><h2><gold-text size="19" oneline>Premier League</gold-text></h2><div id="league-table"></div></section>
 <p class="foot soft small">Scores and stats from ESPN. They can run a little behind TV.</p>
 </main>
-<script src="house/house.js"></script><script src="app.js?v=2"></script>
+<script src="house/house.js"></script><script src="table.js?v=3"></script><script src="app.js?v=3"></script>
 </body></html>
