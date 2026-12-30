@@ -1,4 +1,9 @@
-.status{margin:6px 0 0;min-height:21px}
+.check{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;margin-top:2px}
+.status{margin:0}
+#now{flex:none;min-width:116px;min-height:46px;padding:4px 10px;border:7px solid #0000;border-image:url(house/art/frame.webp) 26/7px stretch;background:none;font-weight:700;font-size:16px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:#0000}
+#now:active{background:#fff1}#now[aria-disabled=true]{color:var(--soft)}
+#now.good{color:#8ee6a0}#now.bad{color:#ffb4a4}
+.said{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
 .status.lost{color:#ffb4a4;font-weight:700}
 section{margin-top:14px}
 section h2{margin:0 0 4px;line-height:0}

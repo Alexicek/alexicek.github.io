@@ -11,7 +11,7 @@ const clock=d=>uk(d,{hour:'2-digit',minute:'2-digit'})
 const dayKey=d=>uk(d,{year:'numeric',month:'2-digit',day:'2-digit'}).split('/').reverse().join('')
 const minute=t=>String(t||'').replace(/'/g,'')+"'"
 const open=new Set(), rows=new Map(), scores=new Map(), goalAt=new Map()
-let league=[], england=[], englandComps=ENGLAND_COMPS, englandAt=0, englandDay='', englandOK=false, goodAt=0, failed=false, busy=false, timer
+let league=[], england=[], englandComps=ENGLAND_COMPS, englandAt=0, englandDay='', englandOK=false, goodAt=0, failed=false, timer
 
 async function board(slug,dates){
   const r=await fetch(API+slug+'/scoreboard'+(dates?'?dates='+dates:''),{cache:'no-store',signal:AbortSignal.timeout(9000)})
@@ -40,9 +40,10 @@ function read(e){
   return {id:String(e.id),date,phase,when,home,away,events}
 }
 
-async function refresh(){
-  if(busy)return
-  busy=true; clearTimeout(timer)
+let running=null
+const refresh=()=>running||=check().finally(()=>{running=null})
+async function check(){
+  clearTimeout(timer)
   const now=Date.now(), today=dayKey(now)
     // The feed files late kick-offs under the American date, so mornings also ask for yesterday. It refuses date ranges.
     , days=+uk(now,{hour:'2-digit',hourCycle:'h23'})<12?[today,dayKey(now-864e5)]:[today]
@@ -73,7 +74,7 @@ async function refresh(){
   }
   draw()
   }catch(e){failed=true;console.error(e);status()}
-  finally{busy=false;schedule()}
+  finally{schedule()}
 }
 const isEngland=g=>g.home.id===ENGLAND||g.away.id===ENGLAND
 const onNow=g=>g.phase==='live'||dayKey(g.date)===dayKey(Date.now())||(g.date<Date.now()&&Date.now()-g.date<12*3600e3)
@@ -163,5 +164,19 @@ document.addEventListener('error',e=>{const i=e.target;if(i.classList?.contains(
 document.addEventListener('visibilitychange',()=>document.hidden?clearTimeout(timer):refresh())
 addEventListener('pageshow',e=>e.persisted&&refresh())
 addEventListener('online',refresh)
+// The Refresh button always makes a new check, and says plainly whether it worked.
+let resting
+$('now').onclick=async()=>{
+  const b=$('now'),say=(t,c='')=>{b.textContent=t;b.className=c}
+  if(b.getAttribute('aria-disabled')==='true')return
+  clearTimeout(resting); b.setAttribute('aria-disabled','true'); say('Checking…')
+  const shown=new Promise(r=>setTimeout(r,500))
+  if(running)await running
+  englandAt=0; await refresh(); await shown
+  say(failed?'No signal':'Up to date',failed?'bad':'good')
+  $('said').textContent=failed?'Could not reach the scores':'Scores are up to date'
+  b.removeAttribute('aria-disabled')
+  resting=setTimeout(()=>{say('Refresh');$('said').textContent=''},3000)
+}
 setInterval(status,5000)
 refresh()

@@ -17,16 +17,17 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
 <link rel="stylesheet" href="house/house.css">
-<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="app.css?v=2">
 </head>
 <body class="house"><main class="page">
 <header class="top-of-page">
 <torn-window shape="slim" picture="pictures/ground" burst light="81.2 9.9" alt="Warm floodlights over a winter football ground"></torn-window>
 <h1><gold-text size="39" oneline>Final Whistle</gold-text></h1>
 </header>
-<p id="status" class="status soft small" >Getting the scores…</p>
+<div class="check"><p id="status" class="status soft small" >Getting the scores…</p><button type="button" id="now">Refresh</button></div>
+<p id="said" class="said" role="status"></p>
 <div id="games"></div>
 <p class="foot soft small">Scores and stats from ESPN. They can run a little behind TV.</p>
 </main>
-<script src="house/house.js"></script><script src="app.js"></script>
+<script src="house/house.js"></script><script src="app.js?v=2"></script>
 </body></html>
