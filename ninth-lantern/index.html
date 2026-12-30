@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Ninth Lantern</title>
+<meta name="description" content="Match carved tiles by lamplight and turn quiet pairs into a glowing thread.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Ninth Lantern">
+<meta property="og:description" content="Match carved tiles by lamplight and turn quiet pairs into a glowing thread. Free, no sign-in.">
+<meta property="og:url" content="https://alexicek.github.io/ninth-lantern/">
+<meta property="og:image" content="https://alexicek.github.io/ninth-lantern/preview.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0b0a09">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ninth Lantern"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="house/house.css"><link rel="stylesheet" href="game.css">
+</head>
+<body class="house">
+<canvas id="table"></canvas><canvas id="light"></canvas>
+<main id="app" data-screen="load">
+  <section id="title">
+    <h1><gold-text size="38" center>Ninth Lantern</gold-text></h1>
+    <p id="tag">Match carved tiles by lamplight.</p>
+    <div class="foot"><button class="plate wide" id="go" disabled>Setting the table</button><button class="line" id="fresh" hidden>Start again</button><button class="line" id="how">How to play</button><p class="soft small">First playable board test</p></div>
+  </section>
+  <section id="play">
+    <header><div class="lamps" id="lamps" role="img" aria-label="3 flames left"></div><div class="kept"><gold-text size="25" id="kept" oneline>0</gold-text></div><button class="ic" id="menu" aria-label="Settings"><gold-icon name="settings" size="27"></gold-icon></button></header>
+    <div class="threadline"><span id="where"></span><span id="risk"></span></div>
+    <div id="space"></div>
+    <p id="coach" aria-live="polite"></p>
+    <nav><button id="undo"><gold-icon name="back" size="22"></gold-icon><span>Undo</span></button><button id="hint"><gold-icon name="star" size="22"></gold-icon><span>Hint</span></button><button id="mute" aria-pressed="false"><gold-icon name="bell" size="22"></gold-icon><span>Music on</span></button></nav>
+  </section>
+</main>
+<div id="veil" hidden><div class="panel" id="panel" role="dialog" aria-modal="true"></div></div>
+<script src="house/house.js"></script><script type="module" src="js/game.js"></script>
+</body></html>

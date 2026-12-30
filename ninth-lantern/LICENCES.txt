@@ -1,0 +1,7 @@
+NINTH LANTERN
+Original rules, code, tunes and tile sounds. Third-party material shipped with this game:
+
+Three.js 0.188.0 (vendor/three.js): MIT licence, copyright three.js authors. Full text in vendor/three-LICENSE.txt
+Tile engravings (data/faces.webp, data/carve.webp): adapted from FluffyStuff/riichi-mahjong-tiles, public domain (CC0 1.0). Corner marks and the white dragon are new.
+Instrument recordings (data/sound): Versilian Community Sample Library by Versilian Studios, public domain (CC0 1.0), trimmed and retuned.
+Lettering font: see house/FONT-LICENCE.txt
