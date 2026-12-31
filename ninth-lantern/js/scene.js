@@ -1,6 +1,6 @@
 // The table: carved marble tiles that are real rigid bodies, lamplight, and the light drawn over them.
-import * as T from '../vendor/three.js?v=4';
-import RAPIER from '../vendor/rapier.js?v=4';
+import * as T from '../vendor/three.js?v=6';
+import RAPIER from '../vendor/rapier.js?v=6';
 const TW = .966, TH = 1.296, TD = .84, PX = 1, PY = 1.33;            // tile size, and spacing on the table
 const ease = { out: t => 1 - (1 - t) ** 3, inOut: t => t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2, back: t => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2 };
 const G = 46, STEP = 1 / 120, TRAY = { w: 5.3, d: 1.66, gap: .24, slots: 4, pitch: 1.26 };       // gravity is strong so stone feels heavy
@@ -18,7 +18,7 @@ export async function makeScene(canvas, over, opts) {
   const floor = new T.Mesh(new T.PlaneGeometry(60, 60), new T.ShadowMaterial({ opacity: .8 })); floor.receiveShadow = true; scene.add(floor);
 
   const tex = (u, srgb) => new T.TextureLoader().loadAsync(u).then(t => { t.anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy()); if (srgb) t.colorSpace = T.SRGBColorSpace; return t; });
-  const [faces, carve, ink] = await Promise.all([tex('data/faces.webp?v=4', 1), tex('data/carve.webp?v=4'), new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = 'data/ink.webp?v=4'; })]);
+  const [faces, carve, ink] = await Promise.all([tex('data/faces.webp?v=6', 1), tex('data/carve.webp?v=6'), new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = 'data/ink.webp?v=6'; })]);
   const mats = [1, .6].map(k => { const c = new T.Color(k, k * 1.01, k * 1.06); return { face: new T.MeshPhysicalMaterial({ map: faces, normalMap: carve, normalScale: new T.Vector2(.85, .85), color: c, roughness: .42, clearcoat: .6, clearcoatRoughness: .1 }), body: new T.MeshPhysicalMaterial({ vertexColors: true, color: c, roughness: .2, clearcoat: .9, clearcoatRoughness: .07 }) }; });
   // One shape per face: bone front, jade back, sharing two materials
   const front = new T.RoundedBoxGeometry(TW, TH, TD * .62, 4, .09), rear = new T.RoundedBoxGeometry(TW, TH, TD * .44, 4, .09); front.translate(0, 0, TD * .19); rear.translate(0, 0, -TD * .28);

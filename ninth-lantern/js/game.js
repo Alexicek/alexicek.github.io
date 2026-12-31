@@ -1,6 +1,6 @@
-import * as R from './rules.js?v=4';
-import { makeScene } from './scene.js?v=4';
-import { makeAudio } from './audio.js?v=4';
+import * as R from './rules.js?v=6';
+import { makeScene } from './scene.js?v=6';
+import { makeAudio } from './audio.js?v=6';
 const $ = q => document.querySelector(q), KEY = 'ninth-lantern-v1', TEST = new URLSearchParams(location.search).has('test');
 const RUN = [
   { pick: ['steps'], copies: 2, knots: 2, bright: 600, special: { gold: 1, ember: 1 }, note: 'A gentle start. You can always finish it.' },
