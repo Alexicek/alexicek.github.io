@@ -59,7 +59,7 @@ export function deal(layout, seed, { copies = 4, knots = 4, opening = 3 } = {}) 
     for (const h of hon) for (let i = 0; i < each && f.length < knots; i++) f.push(h);
     for (const h of num) for (let i = 0; i < each && f.length < n; i++) f.push(h);
     const face = lay(P, on, f, r); if (!face) continue;
-    const s = { layout, seed, P, face, on: on.slice(), copies, hand: [], sets: 0, kept: 0, moves: 0 }, o = pairs(s).length;
+    const s = { layout, seed, P, face, on: on.slice(), copies, hand: [], sets: 0, streak: 0, kept: 0, moves: 0 }, o = pairs(s).length;
     if (o > most) { best = s; most = o; } if (o >= opening) break;
   }
   return best;
@@ -90,11 +90,11 @@ export function sweep(s, seed) {
 }
 export const STEP = 10;
 // The box. Every matched pair adds its face. Three that belong together make a set and leave with a score.
-export const BOX = 4, TYPES = { run: { name: 'Run', worth: 100 }, number: { name: 'Three of a number', worth: 150 }, honours: { name: 'Winds and dragons', worth: 80 } };
-export const times = sets => Math.min(5, sets + 1);
+export const BOX = 4, TYPES = { run: { name: 'Run', worth: 100 }, number: { name: 'Three of a number', worth: 150 } };
+// The streak: sets made without a pair falling out of the box. Each is worth one more times, up to 5.
+export const times = streak => Math.min(5, streak + 1);
 export function kindOf(three) {                                       // each: { f, jade }
-  const t = three.filter(q => !q.jade), hon = t.filter(q => isHonour(q.f)).length; if (hon) return hon === t.length ? 'honours' : null;
-  const n = t.map(q => numberOf(q.f)).sort((a, b) => a - b); if (n.every(v => v === n[0])) return 'number';
+  const t = three.filter(q => !q.jade), n = t.map(q => numberOf(q.f)).sort((a, b) => a - b); if (n.every(v => v === n[0])) return 'number';
   if (new Set(t.map(q => suitOf(q.f))).size > 1 || new Set(n).size < n.length) return null; return n[n.length - 1] - n[0] <= 2 ? 'run' : null;
 }
 // The best set in the box that uses its newest face, or null
@@ -104,14 +104,14 @@ export function findSet(hand) {
 const asTile = (s, i, j = i) => ({ f: s.face[i], jade: s.mat?.[i] === JADE || s.mat?.[j] === JADE, gold: s.mat?.[i] === GOLD || s.mat?.[j] === GOLD });
 export const finishes = (s, i, j = i) => hidden(s, i) ? null : findSet([...s.hand.slice(-BOX), asTile(s, i, j)]);
 // Every face that would finish a set now, best first
-export const wanted = s => [...Array(34).keys()].map(f => [f, findSet([...s.hand, { f }])]).filter(q => q[1]).sort((a, b) => b[1].worth - a[1].worth).map(q => q[0]);
+export const wanted = s => [...Array(27).keys()].map(f => [f, findSet([...s.hand, { f }])]).filter(q => q[1]).sort((a, b) => b[1].worth - a[1].worth).map(q => q[0]);
 export function match(s, i, j) {
   if (i === j || !s.on[i] || !s.on[j] || s.face[i] !== s.face[j] || !(opens(s, i, j) || opens(s, j, i))) return null;
   const t = asTile(s, i, j), e = { face: s.face[i], gold: t.gold, jade: t.jade, ember: s.mat?.[i] === EMBER || s.mat?.[j] === EMBER, id: s.moves };
   s.on[i] = s.on[j] = false; s.moves++; s.kept += STEP; s.hand = [...s.hand, { ...t, id: e.id }];
   const set = findSet(s.hand);
-  if (set) { const x = times(s.sets), at = new Set(set.at); e.set = { ...set, times: x, score: set.worth * x, ids: set.at.map(k => s.hand[k].id) }; s.kept += e.set.score; s.sets++; s.hand = s.hand.filter((_, k) => !at.has(k)); }
-  else if (s.hand.length > BOX) { e.out = s.hand[0].id; s.hand = s.hand.slice(1); }
+  if (set) { const x = times(s.streak), at = new Set(set.at); e.set = { ...set, times: x, score: set.worth * x, ids: set.at.map(k => s.hand[k].id) }; s.kept += e.set.score; s.sets++; s.streak++; s.longest = Math.max(s.longest || 0, s.streak); s.hand = s.hand.filter((_, k) => !at.has(k)); }
+  else if (s.hand.length > BOX) { e.out = s.hand[0].id; e.lost = s.streak; s.streak = 0; s.hand = s.hand.slice(1); }
   if (e.ember && s.on.some(Boolean)) e.swept = sweep(s, (s.seed || 1) + s.moves * 97);
   if (!s.on.some(Boolean)) e.clear = true; else if (!pairs(s).length) e.stuck = true;
   return e;
@@ -130,6 +130,6 @@ export function reshuffle(s, seed) {
 // For the first board: lay out several and keep the one where an untutored player makes the most sets
 export function generous(id, seed, o, tries = 10) {
   let best = null; for (let k = 0; k < tries; k++) { const s = deal(id, seed + k * 71, o); let low = 9, sum = 0;
-    for (let g = 0; g < 6; g++) { const c = { ...s, on: s.on.slice(), hand: [] }, r = random(seed + g * 7 + k); for (;;) { const m = pairs(c); if (!m.length) break; match(c, ...(m.find(p => finishes(c, ...p)) || m[Math.floor(r() * m.length)])); } low = Math.min(low, c.sets); sum += c.sets; }
+    for (let g = 0; g < 6; g++) { const c = { ...s, on: s.on.slice(), hand: [], streak: 0 }, r = random(seed + g * 7 + k); for (;;) { const m = pairs(c); if (!m.length) break; match(c, ...(m.find(p => finishes(c, ...p)) || m[Math.floor(r() * m.length)])); } low = Math.min(low, c.sets); sum += c.sets; }
     const v = low * 6 + sum; if (!best || v > best.v) best = { v, s }; } return best.s;
 }

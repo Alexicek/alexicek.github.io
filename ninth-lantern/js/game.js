@@ -1,11 +1,11 @@
-import * as R from './rules.js?v=7';
-import { makeScene } from './scene.js?v=7';
-import { makeAudio } from './audio.js?v=7';
+import * as R from './rules.js?v=8';
+import { makeScene } from './scene.js?v=8';
+import { makeAudio } from './audio.js?v=8';
 const $ = q => document.querySelector(q), KEY = 'ninth-lantern-v1', TEST = new URLSearchParams(location.search).has('test');
 const RUN = [
-  { pick: ['steps'], copies: 2, knots: 2, bright: 600, special: { gold: 1, ember: 1 }, note: 'A gentle start. You can always finish it.' },
-  { pick: ['lotus', 'bridge'], copies: 4, knots: 5, bright: 1700, special: { gold: 2, ember: 1, night: 2, jade: 1 }, note: 'Four of each now. Choose your pairs.' },
-  { pick: ['gate', 'pagoda', 'peaks'], copies: 4, knots: 5, bright: 2600, special: { gold: 2, ember: 2, night: 4, jade: 2 }, note: 'A tall one. Dig out the high stacks.' }];
+  { pick: ['steps'], copies: 2, knots: 0, bright: 900, special: { gold: 1, ember: 1 }, note: 'A gentle start. You can always finish it.' },
+  { pick: ['lotus', 'bridge'], copies: 4, knots: 0, bright: 2200, special: { gold: 2, ember: 1, night: 2, jade: 1 }, note: 'Four of each now. Choose your pairs.' },
+  { pick: ['gate', 'pagoda', 'peaks'], copies: 4, knots: 0, bright: 2700, special: { gold: 2, ember: 2, night: 4, jade: 2 }, note: 'A tall one. Dig out the high stacks.' }];
 const store = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })();
 const set = { music: false, sound: true, notes: true, place: 'garden', black: false, links: true, dim: true, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, ...store.set }; if (!store.set?.v) set.music = false; set.v = 4;
 let run = store.run || null, best = store.set?.v >= 4 && store.best || {}, s = null, chosen = -1, history = [], busy = false, view = null, hintTimer, saved = true;
@@ -16,16 +16,16 @@ let coachTimer; const coach = (t, stay) => { const c = $('#coach'); if (c.textCo
 // What the box is waiting for, in as few words as possible. Only tiles that can still be seen on the board count.
 function needs() {
   const seen = new Set(s.face.filter((f, i) => s.on[i] && !R.hidden(s, i))), w = R.wanted(s).filter(f => seen.has(f)); if (!w.length) return '';
-  const out = [], nums = w.filter(f => !R.isHonour(f)), or = l => l.length > 1 ? `${l.slice(0, -1).join(', ')} or ${l[l.length - 1]}` : `${l[0]}`;
+  const out = [], nums = w, or = l => l.length > 1 ? `${l.slice(0, -1).join(', ')} or ${l[l.length - 1]}` : `${l[0]}`;
   const any = [...new Set(nums.map(R.numberOf))].filter(n => { const l = [0, 1, 2].map(k => k * 9 + n - 1).filter(f => seen.has(f)); return l.length > 1 && l.every(f => w.includes(f)); });
-  if (any.length) out.push(`any ${or(any.slice(0, 2))}`); for (const k of [0, 1, 2]) { const l = nums.filter(f => R.suitOf(f) === k && !any.includes(R.numberOf(f))).map(R.numberOf).sort(); if (l.length) out.push(`${R.NAMES[k]} ${or(l)}`); } if (w.length > nums.length) out.push('a wind or dragon');
+  if (any.length) out.push(`any ${or(any.slice(0, 2))}`); for (const k of [0, 1, 2]) { const l = nums.filter(f => R.suitOf(f) === k && !any.includes(R.numberOf(f))).map(R.numberOf).sort(); if (l.length) out.push(`${R.NAMES[k]} ${or(l)}`); }
   return out.slice(0, 2).join(', or ');
 }
 const ready = () => R.pairs(s).filter(([a, b]) => !R.hidden(s, a) && !R.hidden(s, b) && R.finishes(s, a, b));
 function advice() {
   if (!s.moves) return 'Drag a tile onto its twin, or tap both.'; const h = s.hand; if (!h.length) return 'Each pair goes in the box. Three make a set.';
   if (ready().length) return 'A glowing pair finishes a set.'; const n = needs(); if (n) return `Needed for a set: ${n}`;
-  const f = h[h.length - 1].f; return h.length === R.BOX ? `Box full. ${R.nameOf(h[0].f)} goes next.` : R.isHonour(f) ? 'Three winds or dragons make a set.' : `Collect ${R.NAMES[R.suitOf(f)]} near ${R.numberOf(f)}, or other ${R.numberOf(f)}s.`;
+  const f = h[h.length - 1].f; return h.length === R.BOX ? s.streak ? `${R.nameOf(h[0].f)} drops next, ending the streak.` : `Box full. ${R.nameOf(h[0].f)} drops out next.` : `Collect ${R.NAMES[R.suitOf(f)]} near ${R.numberOf(f)}, or other ${R.numberOf(f)}s.`;
 }
 const pan = i => { const p = view.where(i); return p ? p[0] / innerWidth * 2 - 1 : 0; };
 
@@ -35,7 +35,7 @@ function layout() { const app = $('#app'), a = app.getBoundingClientRect(), play
 const go = n => { $('#app').dataset.screen = n; opts.tray = n === 'play'; layout(); };
 
 function hud() {
-  $('#kept').text = String(run.kept + s.kept); $('#times').textContent = `Next set \u00d7${R.times(s.sets)}`; view.flames.n = run.flames; $('#lamps').setAttribute('aria-label', `${run.flames} ${run.flames === 1 ? 'flame' : 'flames'} left`);
+  $('#kept').text = String(run.kept + s.kept); $('#times').textContent = s.streak ? `Streak ${s.streak} \u00b7 next \u00d7${R.times(s.streak)}` : 'No streak yet'; view.burn(s.streak); snd.burn(s.streak); view.flames.n = run.flames; $('#lamps').setAttribute('aria-label', `${run.flames} ${run.flames === 1 ? 'flame' : 'flames'} left`);
   $('#undos').textContent = s.undos; $('#undo').setAttribute('aria-label', `Undo, ${s.undos} left`); $('#undo').disabled = !history.length || !s.undos; mark();
 }
 // Light on pairs that would finish a set, and shade on tiles that are boxed in
@@ -45,16 +45,17 @@ function mark() {
 }
 const plural = n => `${n} ${n === 1 ? 'set' : 'sets'}`, ofSet = (q, hand) => q.type === 'number' ? `Three ${R.numberOf(hand.find(h => !h.jade)?.f ?? hand[0].f)}s` : R.TYPES[q.type].name;
 function talk(e, name) {
-  if (e.set) return coach(e.set.flame ? `${name}. You won a flame back.` : `${name}. The next set is worth \u00d7${R.times(s.sets)}.`);
+  if (e.set) return coach(e.set.flame ? `Three in a row! You won a flame back.` : `Streak ${s.streak}! The next set is worth \u00d7${R.times(s.streak)}.`);
+  if (e.lost) return coach(`Streak over. ${R.nameOf(e.outFace)} fell out of the box.`);
   if (e.swept) return coach('Ember! It blasted another pair away.');
   if (e.gold) return coach('Gold. It doubles the set it joins.'); if (e.jade) return coach('Jade. It fits any set.');
   coach(advice(), true);
 }
 const chips = l => `<span class="chips">${l.map(f => `<i class="chip" style="background-position:${f % 7 / 6 * 100}% ${Math.floor(f / 7) / 4 * 100}%"></i>`).join('')}</span>`;
-const SETS = `<div class="sets">${[[[11, 12, 13], 'Run', 'Three in a row, same suit', 100], [[4, 13, 22], 'Same number', 'Any suits', 150], [[27, 31, 29], 'Winds and dragons', 'Any three. Adds a flame', 80]].map(([l, n, t, w]) => `<div>${chips(l)}<p><b>${n}</b><small>${t}</small></p><b>${w}</b></div>`).join('')}</div>`;
-function teach() { set.hands = true; save(); show(`${h2('Your box')}<p>Each pair you match drops into the box. <b>Three that belong together make a set.</b></p>${SETS}<ul class="how"><li>Each set on a board is worth more: \u00d71, \u00d72, \u00d73, up to \u00d75.</li><li>The box holds four. A fifth pushes out the oldest, on the left.</li></ul><p class="soft small">Pairs that finish a set glow.</p><button class="plate wide" id="ok">Got it</button>`, { '#ok': hide }); }
+const SETS = `<div class="sets">${[[[11, 12, 13], 'Run', 'Three in a row, same suit', 100], [[4, 13, 22], 'Same number', 'Any suits', 150]].map(([l, n, t, w]) => `<div>${chips(l)}<p><b>${n}</b><small>${t}</small></p><b>${w}</b></div>`).join('')}</div>`;
+function teach() { set.hands = true; save(); show(`${h2('Your box')}<p>Each pair you match drops into the box. <b>Three that belong together make a set.</b></p>${SETS}<ul class="how"><li><b>Keep the streak alive.</b> Every set in a row is worth more: \u00d71, \u00d72, \u00d73, up to \u00d75.</li><li><b>The box holds four.</b> If a fifth pair pushes one out, the streak ends.</li></ul><button class="plate wide" id="ok">Got it</button>`, { '#ok': hide }); }
 // The name and score of a set, large, over the table
-let shoutTimer; function shout(name, score, y) { const b = $('#shout'), top = $('#space').getBoundingClientRect(); b.querySelector('p').textContent = name; b.querySelector('gold-text').text = `+${score}`; b.style.top = `${Math.max(top.top + 4, y - 96)}px`; b.hidden = false; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); clearTimeout(shoutTimer); shoutTimer = setTimeout(() => { b.hidden = true; }, 1700); }
+let shoutTimer; function shout(name, score, y, n) { const b = $('#shout'), top = $('#space').getBoundingClientRect(); b.querySelector('p').textContent = name; b.querySelector('gold-text').text = `+${score}`; b.style.top = `${Math.max(top.top + 4, y - 96)}px`; b.style.setProperty('--k', 1 + .05 * (n - 1)); b.hidden = false; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); clearTimeout(shoutTimer); shoutTimer = setTimeout(() => { b.hidden = true; }, 1700); }
 function tap(i) {
   if (busy) return; if (i < 0 || !s.on[i]) { if (chosen >= 0) { view.lift(chosen, 0); chosen = -1; mark(); } return; }
   if (chosen >= 0 && chosen !== i && s.face[chosen] === s.face[i] && R.opens(s, chosen, i)) return take(chosen, i);
@@ -65,13 +66,13 @@ function tap(i) {
   if (was >= 0) coach(`${R.nameOf(s.face[was])} and ${R.nameOf(s.face[i])} don't match.`); else if (!s.moves) coach(`${R.nameOf(s.face[i])}. Now find its twin.`);
 }
 function take(a, b) {
-  const was = s.hand, keep = JSON.stringify({ on: s.on, hand: s.hand, sets: s.sets, kept: s.kept, moves: s.moves, P: s.P, face: s.face, mat: s.mat, flames: run.flames }), e = R.match(s, a, b); if (!e) return; history.push(keep); if (history.length > 12) history.shift(); chosen = -1; clearTimeout(hintTimer);
-  const q = e.set, name = q ? ofSet(q, [...was, { f: e.face, jade: e.jade }].filter((_, k) => q.at.includes(k))) : ''; if (q?.type === 'honours' && run.flames < 3) { run.flames++; q.flame = true; }
+  const was = s.hand, keep = JSON.stringify({ on: s.on, hand: s.hand, sets: s.sets, streak: s.streak, longest: s.longest, kept: s.kept, moves: s.moves, P: s.P, face: s.face, mat: s.mat, flames: run.flames }), e = R.match(s, a, b); if (!e) return; history.push(keep); if (history.length > 12) history.shift(); chosen = -1; clearTimeout(hintTimer);
+  const q = e.set, name = q ? ofSet(q, [...was, { f: e.face, jade: e.jade }].filter((_, k) => q.at.includes(k))) : ''; if (e.out != null) e.outFace = was[0]?.f; if (q && s.streak === 3 && run.flames < 3) { run.flames++; q.flame = true; }
   const opened = () => { if (!s) return; const l = R.reveal(s); if (l.length) { for (const i of l) view.reveal(i); snd.reveal(); save(); } };
-  const x = pan(a), n = s.hand.length; view.join(a, b, { power: q ? 4 : 2, id: e.id, out: e.out, set: q, rack: s.hand.map(h => h.id), gather: p => { snd.gather(); shout(name, q.score, p[1]); }, crack: (k, p) => { snd.crack(k, q.times, (k - 1) * .4); navigator.vibrate?.(k === 2 ? [20, 30, 50] : 14); view.cord(p, centre('#kept'), { ms: 620 + k * 80, w: 1.1, bow: (k - 1) * 40 }); }, impact: p => {
+  const x = pan(a), n = s.hand.length; view.join(a, b, { power: q ? 4 : 2, id: e.id, out: e.out, set: q, rack: s.hand.map(h => h.id), gather: p => { snd.gather(); shout(q.times > 1 ? `${name} \u00b7 streak \u00d7${q.times}` : name, q.score, p[1], q.times); }, crack: (k, p) => { snd.crack(k, q.times, (k - 1) * .4); navigator.vibrate?.(k === 2 ? [20, 30, 50] : 14); view.cord(p, centre('#kept'), { ms: 620 + k * 80, w: 1.1, bow: (k - 1) * 40 }); }, impact: p => {
     snd.slam(x); navigator.vibrate?.(14); if (!q) setTimeout(() => snd.note(n, x), 90); if (e.out != null) setTimeout(() => snd.out(), 420);
     if (e.gold) view.burst(p, 6); if (e.ember) setTimeout(() => { snd.blast(x); navigator.vibrate?.([20, 40, 30]); view.blast(p, e.swept, opened); if (!e.swept) opened(); mark(); }, 210); else opened(); } });
-  snd.heat(Math.min(3, s.sets)); hud(); talk(e, name); save();
+  snd.heat(Math.min(3, s.streak)); hud(); talk(e, name); save();
   if (!set.hands && !TEST && s.moves === 1 && !e.clear) setTimeout(() => { if (s?.hand.length && $('#veil').hidden && !hold) teach(); }, 1500);
   if (e.clear) { busy = true; setTimeout(cleared, q ? 2900 : e.ember ? 2200 : 1500); } else if (e.stuck) { busy = true; setTimeout(stuck, q ? 2700 : e.ember ? 2000 : 1300); }
 }
@@ -95,21 +96,21 @@ const boxed = i => coach(R.neighbours(s.P)[i].up.some(j => s.on[j]) ? 'Locked. T
 const centre = q => { const r = $(q).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
 const lay = how => { R.reveal(s); return view.show(s.P, s.face, s.on, how, s.hand, s.mat, i => R.hidden(s, i)); };
 function undo() { if (busy || hold || !history.length || !s.undos) return; const u = s.undos - 1; const { flames, ...was } = JSON.parse(history.pop()); Object.assign(s, was); s.undos = u; run.flames = flames; chosen = -1; lay('cut'); hud(); coach('Taken back.'); save(); }
-function hint() { if (busy || hold) return; const m = R.pairs(s); if (!m.length) return; if (chosen >= 0) { view.lift(chosen, 0); chosen = -1; } mark(); const near = f => s.hand.filter(h => R.isHonour(f) ? R.isHonour(h.f) : !R.isHonour(h.f) && (R.numberOf(h.f) === R.numberOf(f) || R.suitOf(h.f) === R.suitOf(f) && Math.abs(h.f - f) <= 2)).length, score = p => R.hidden(s, p[0]) ? 0 : (R.finishes(s, ...p)?.worth || 0) + near(s.face[p[0]]), p = m.sort((a, b) => score(b) - score(a))[0]; for (const i of p) { view.rim(i, 1); view.nope(i); } coach(`Try ${R.nameOf(s.face[p[0]])}.`); clearTimeout(hintTimer); hintTimer = setTimeout(mark, 1600); }
+function hint() { if (busy || hold) return; const m = R.pairs(s); if (!m.length) return; if (chosen >= 0) { view.lift(chosen, 0); chosen = -1; } mark(); const near = f => s.hand.filter(h => R.numberOf(h.f) === R.numberOf(f) || R.suitOf(h.f) === R.suitOf(f) && Math.abs(h.f - f) <= 2).length, score = p => R.hidden(s, p[0]) ? 0 : (R.finishes(s, ...p)?.worth || 0) + near(s.face[p[0]]), p = m.sort((a, b) => score(b) - score(a))[0]; for (const i of p) { view.rim(i, 1); view.nope(i); } coach(`Try ${R.nameOf(s.face[p[0]])}.`); clearTimeout(hintTimer); hintTimer = setTimeout(mark, 1600); }
 
 function board(n) {
   const b = RUN[n]; run.board = n; const L = b.pick[Math.floor(R.random(run.seed + n * 77)() * b.pick.length)]; s = (n ? R.deal : R.generous)(L, run.seed + n * 1013, b); R.enchant(s, b.special, run.seed + n * 31); s.undos = 3; history = []; chosen = -1; busy = true; go('play'); hud(); snd.tune(n % 2); snd.heat(0); coach(`${R.LAYOUTS[L].name}, board ${n + 1} of ${RUN.length}. ${n ? '' : b.note}`);
   const wait = lay('deal'); hud(); save(); setTimeout(() => { busy = false; if (!s.moves) n ? coach(b.note) : coach(advice(), true); }, wait + (n ? 900 : 0));
 }
-function resume(b) { s = b; history = b.history || []; if (!s.hand) { s.hand = []; s.sets = 0; history = []; } delete s.history; chosen = -1; busy = false; go('play'); lay('cut'); hud(); snd.tune(run.board % 2); coach(advice(), true); if (!s.on.some(Boolean)) cleared(); else if (!R.pairs(s).length) stuck(); }
+function resume(b) { s = b; history = b.history || []; if (!s.hand) { s.hand = []; s.sets = 0; history = []; } s.streak ??= 0; if (s.face.some(R.isHonour)) return board(run.board); delete s.history; chosen = -1; busy = false; go('play'); lay('cut'); hud(); snd.tune(run.board % 2); coach(advice(), true); if (!s.on.some(Boolean)) cleared(); else if (!R.pairs(s).length) stuck(); }
 function begin() { run = { seed: TEST ? 7 : Date.now() % 1e9, board: 0, kept: 0, flames: 3, sets: 0 }; board(0); }
 
 const show = (h, fn = {}) => { $('#panel').innerHTML = h; $('#veil').hidden = false; for (const [q, f] of Object.entries(fn)) $('#panel').querySelector(q).onclick = f; $('#panel').querySelector('button')?.focus({ preventScroll: true }); }, hide = () => { $('#veil').hidden = true; };
 const h2 = t => `<h2><gold-text size="22" center>${t}</gold-text></h2>`;
 function cleared() {
-  const b = RUN[run.board], bright = s.kept >= b.bright, end = run.board === RUN.length - 1, was = best[s.layout] || 0; best[s.layout] = Math.max(was, s.kept); snd.gong(); snd.heat(0);
+  const b = RUN[run.board], bright = s.kept >= b.bright, end = run.board === RUN.length - 1, was = best[s.layout] || 0; best[s.layout] = Math.max(was, s.kept); snd.gong(); snd.heat(0); snd.burn(0);
   const done = () => { hide(); run.kept += s.kept; run.sets = (run.sets || 0) + s.sets; };
-  show(`${h2(end ? 'Lanterns lit' : 'Board cleared')}<p class="score"><gold-text size="44" center>${s.kept}</gold-text></p><p>${bright ? 'A bright lantern. That is a strong score for this board.' : `A bright lantern needs ${b.bright}. More sets, one after another, get you there.`}</p><p class="soft">${plural(s.sets)} made${was && s.kept > was ? '. A new best here.' : was ? `. Your best here is ${was}.` : '.'}</p>${end ? `<p>You scored ${run.kept + s.kept} over three boards, with ${plural((run.sets || 0) + s.sets)}. This is the end of the test.</p>` : ''}<button class="plate wide" id="next">${end ? 'Play a new run' : 'Next board'}</button>${end ? '<button class="line" id="home">Title screen</button>' : ''}`,
+  show(`${h2(end ? 'Lanterns lit' : 'Board cleared')}<p class="score"><gold-text size="44" center>${s.kept}</gold-text></p><p>${bright ? 'A bright lantern. That is a strong score for this board.' : `A bright lantern needs ${b.bright}. Longer streaks get you there.`}</p><p class="soft">${plural(s.sets)}, longest streak ${s.longest || 0}${was && s.kept > was ? '. A new best here.' : was ? `. Your best here is ${was}.` : '.'}</p>${end ? `<p>You scored ${run.kept + s.kept} over three boards, with ${plural((run.sets || 0) + s.sets)}. This is the end of the test.</p>` : ''}<button class="plate wide" id="next">${end ? 'Play a new run' : 'Next board'}</button>${end ? '<button class="line" id="home">Title screen</button>' : ''}`,
     { '#next': () => { done(); if (end) begin(); else board(run.board + 1); }, ...(end ? { '#home': () => { done(); run = null; s = null; save(); title(); } } : {}) });
 }
 function stuck() {
@@ -130,10 +131,10 @@ const root = document.documentElement, canFull = !!(document.fullscreenEnabled &
 const goFull = () => { if (canFull && small && !alone() && !document.fullscreenElement) root.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); };
 function fullHelp() { show(`${h2('Play full screen')}<p>iPhone browsers don't let a game do this by itself. Adding it to your Home Screen does, and gives the board much more room.</p><ul class="how"><li>In Safari, tap <b>Share</b>.</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open Ninth Lantern from its new icon.</li></ul><p class="soft small">The icon keeps its own progress, so finish this board first if you want to.</p><button class="plate wide" id="ok">Got it</button>`, { '#ok': hide }); }
 const sync = () => { snd.apply(); if (s && $('#app').dataset.screen === 'play') mark(); save(); };
-function how() { show(`${h2('How to play')}<ul class="how"><li><b>Match two tiles that look the same.</b> Drag one onto the other, or tap both. Each needs nothing on top and a free left or right side.</li><li><b>Lifting a tile frees the one it was covering.</b> So a tile can match its twin underneath.</li><li><b>Each pair goes in the box.</b> Three that belong together make a set.</li></ul>${SETS}<ul class="how"><li><b>Each set on a board is worth more:</b> \u00d71, \u00d72, \u00d73, up to \u00d75.</li><li><b>The box holds four.</b> A fifth pushes out the oldest, on the left.</li><li><b>No pairs left?</b> A flame mixes the tiles.</li></ul><p class="lab"><b>Special tiles</b></p><ul class="how"><li><b>Gold</b> doubles the set it joins.</li><li><b>Jade</b> fits any set.</li><li><b>Ember</b> blasts another pair off the board.</li><li><b>Night</b> hides its face until it's free.</li></ul><p class="soft small">They match by their face, like any other tile. E, S, W and N are winds. A diamond means a dragon.</p><button class="plate wide" id="ok">Got it</button>`, { '#ok': hide }); }
+function how() { show(`${h2('How to play')}<ul class="how"><li><b>Match two tiles that look the same.</b> Drag one onto the other, or tap both. Each needs nothing on top and a free left or right side.</li><li><b>Lifting a tile frees the one it was covering.</b> So a tile can match its twin underneath.</li><li><b>Each pair goes in the box.</b> Three that belong together make a set.</li></ul>${SETS}<ul class="how"><li><b>Keep the streak alive.</b> Every set in a row is worth more: \u00d71, \u00d72, \u00d73, up to \u00d75.</li><li><b>The box holds four.</b> If a fifth pair pushes one out, the streak ends.</li><li><b>Three sets in a row</b> wins back a flame.</li><li><b>No pairs left?</b> A flame mixes the tiles.</li></ul><p class="lab"><b>Special tiles</b></p><ul class="how"><li><b>Gold</b> doubles the set it joins.</li><li><b>Jade</b> fits any set.</li><li><b>Ember</b> blasts another pair off the board.</li><li><b>Night</b> hides its face until it's free.</li></ul><p class="soft small">They match by their face, like any other tile.</p><button class="plate wide" id="ok">Got it</button>`, { '#ok': hide }); }
 
-const opts = { calm: set.calm, tray: false, black: set.black }, SHOW = { P: [[0, 1, 0], [2, 1, 0], [4, 1, 0], [1, 1, 1], [3, 1, 1], [2, 1, 2]], face: [0, 9, 33, 30, 4, 32] };
-function title() { s = null; go('title'); view.show(SHOW.P, SHOW.face, SHOW.P.map(() => true)); const b = readBoard(); $('#go').textContent = run && b ? 'Carry on' : 'Play'; $('#go').disabled = false; $('#fresh').hidden = !(run && b); }
+const opts = { calm: set.calm, tray: false, black: set.black }, SHOW = { P: [[0, 1, 0], [2, 1, 0], [4, 1, 0], [1, 1, 1], [3, 1, 1], [2, 1, 2]], face: [0, 13, 24, 17, 4, 22] };
+function title() { s = null; view.burn(0); snd.burn(0); go('title'); view.show(SHOW.P, SHOW.face, SHOW.P.map(() => true)); const b = readBoard(); $('#go').textContent = run && b ? 'Carry on' : 'Play'; $('#go').disabled = false; $('#fresh').hidden = !(run && b); }
 const readBoard = () => { try { const b = JSON.parse(localStorage.getItem(KEY))?.board; return b && Array.isArray(b.P) && b.P.length === b.face.length && b.P.length === b.on.length && R.LAYOUTS[b.layout] ? b : null; } catch { return null; } };
 (async () => {
   try { view = await makeScene($('#table'), $('#light'), opts); } catch (e) { console.error(e); $('#tag').textContent = 'This browser could not draw the table. Try Safari or Chrome, up to date.'; $('#go').textContent = 'Try again'; $('#go').disabled = false; $('#go').onclick = () => location.reload(); return; }

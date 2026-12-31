@@ -1,6 +1,6 @@
 // The table: carved marble tiles that are real rigid bodies, lamplight, and the light drawn over them.
-import * as T from '../vendor/three.js?v=7';
-import RAPIER from '../vendor/rapier.js?v=7';
+import * as T from '../vendor/three.js?v=8';
+import RAPIER from '../vendor/rapier.js?v=8';
 const TW = .966, TH = 1.296, TD = .84, PX = 1, PY = 1.33;            // tile size, and spacing on the table
 const ease = { out: t => 1 - (1 - t) ** 3, inOut: t => t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2, back: t => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2 };
 const G = 46, STEP = 1 / 120, TRAY = { w: 5.3, d: 1.66, gap: .24, slots: 4, pitch: 1.26 };       // gravity is strong so stone feels heavy
@@ -18,7 +18,7 @@ export async function makeScene(canvas, over, opts) {
   const floor = new T.Mesh(new T.PlaneGeometry(60, 60), new T.ShadowMaterial({ opacity: .8 })); floor.receiveShadow = true; scene.add(floor);
 
   const tex = (u, srgb) => new T.TextureLoader().loadAsync(u).then(t => { t.anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy()); if (srgb) t.colorSpace = T.SRGBColorSpace; return t; });
-  const [faces, carve, ink] = await Promise.all([tex('data/faces.webp?v=7', 1), tex('data/carve.webp?v=7'), new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = 'data/ink.webp?v=7'; })]);
+  const [faces, carve, ink] = await Promise.all([tex('data/faces.webp?v=8', 1), tex('data/carve.webp?v=8'), new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = 'data/ink.webp?v=8'; })]);
   const mats = [1, .6].map(k => { const c = new T.Color(k, k * 1.01, k * 1.06); return { face: new T.MeshPhysicalMaterial({ map: faces, normalMap: carve, normalScale: new T.Vector2(.85, .85), color: c, roughness: .42, clearcoat: .6, clearcoatRoughness: .1 }), body: new T.MeshPhysicalMaterial({ vertexColors: true, color: c, roughness: .2, clearcoat: .9, clearcoatRoughness: .07 }) }; });
   // One shape per face: bone front, jade back, sharing two materials
   const front = new T.RoundedBoxGeometry(TW, TH, TD * .62, 4, .09), rear = new T.RoundedBoxGeometry(TW, TH, TD * .44, 4, .09); front.translate(0, 0, TD * .19); rear.translate(0, 0, -TD * .28);
@@ -197,11 +197,34 @@ export async function makeScene(canvas, over, opts) {
   const cord = (a, b, o = {}) => cords.push({ a, b, t: 0, ms: o.ms || 620, w: o.w || 1, bow: o.bow ?? (Math.random() - .5) * 90, done: o.done, hit: false });
   const along = (c, k) => { const mx = (c.a[0] + c.b[0]) / 2 + c.bow, my = (c.a[1] + c.b[1]) / 2 - Math.abs(c.bow) * .5; return [(1 - k) ** 2 * c.a[0] + 2 * (1 - k) * k * mx + k * k * c.b[0], (1 - k) ** 2 * c.a[1] + 2 * (1 - k) * k * my + k * k * c.b[1]]; };
   const flames = { n: 3, lit: [1, 1, 1], x: 0, y: 0, show: false };
+  // The streak: fire along the front of the box. It grows with every set in a row and dies when a pair falls out.
+  const glowA = new T.PointLight(0xff7a26, 0, 7, 1.6), glowB = glowA.clone(); scene.add(glowA, glowB);
+  // Flames are worked out once from drifting noise as a loop of frames, a few at a time so nothing stalls
+  const FW = 300, FH = 72, FN = 44, film = [], fire = { n: 0, lit: 0, due: 0, p: [] };
+  { const R = (() => { let a = 9; return Array.from({ length: 4096 }, () => { a = (a * 16807) % 2147483647; return a / 2147483647; }); })();
+    const at = (x, y, py, k) => R[((x * 57 + ((y % py + py) % py) * 131 + k * 977) % 4096 + 4096) % 4096], ez = t => t * t * (3 - 2 * t);
+    const noise = (x, y, py, k) => { const i = Math.floor(x), j = Math.floor(y), u = ez(x - i), v = ez(y - j); return (at(i, j, py, k) * (1 - u) + at(i + 1, j, py, k) * u) * (1 - v) + (at(i, j + 1, py, k) * (1 - u) + at(i + 1, j + 1, py, k) * u) * v; };
+    const cook = n => { const T0 = n / FN; film[n] = c2(FW, FH, x => { const im = x.createImageData(FW, FH), d = im.data; for (let j = 0; j < FH; j++) { const v = 1 - j / (FH - 1); for (let i = 0; i < FW; i++) {
+      const u = i / 12, sway = (noise(u * .55, v * 2.2 - T0 * 4, 4, 1) - .5) * 2.6 * v, q = u + sway, tall = .22 + .95 * noise(q * 1.15, v * .9 - T0 * 3, 3, 2) ** 1.5, f = noise(q * 2.4, v * 4.2 - T0 * 9, 9, 3) * .62 + noise(q * 5, v * 7.5 - T0 * 16, 16, 4) * .38;
+      const ends = Math.min(1, i / 12, (FW - 1 - i) / 12), foot = Math.min(1, v * 7 + .12); let c = Math.max(0, 1 - v / tall) ** .75 * (.42 + 1.05 * f) * ends * foot; c = Math.max(0, Math.min(1, (c - .15) * 1.45)); const o = (j * FW + i) * 4;
+      d[o] = 255 * Math.min(1, .55 + c * 1.3); d[o + 1] = 255 * Math.min(1, c ** 1.5 * .9); d[o + 2] = 255 * Math.min(1, c ** 4 * .5); d[o + 3] = 255 * Math.min(1, c * 1.6); } } x.putImageData(im, 0, 0); }); if (n + 1 < FN) setTimeout(cook, 12, n + 1); };
+    setTimeout(cook, 400, 0); }
+  function burn(n) { n = Math.min(5, n); if (fire.n === n) return; fire.n = n; const from = glowA.intensity, to = n ? 5 + n * 3.4 : 0; for (const [l, x] of [[glowA, -1], [glowB, 1]]) l.position.set(x * TRAY.w * .36, trayY - TRAY.d / 2 - .5, 1.5); run(opts.calm ? 1 : 700, k => { glowA.intensity = glowB.intensity = from + (to - from) * ease.inOut(k); }); }
+  function drawFire(dt) {
+    fire.lit += (fire.n - fire.lit) * Math.min(1, dt * (fire.n > fire.lit ? 2.2 : 3.6)); const l = fire.lit; if (l < .04 && !fire.p.length || !opts.tray) { fire.p = []; return; }
+    const y = trayY - TRAY.d / 2 - .06, a = screen(new T.Vector3(-TRAY.w / 2 - .05, y, .32)), b = screen(new T.Vector3(TRAY.w / 2 + .05, y, .32)), w = b[0] - a[0];
+    const tall = 13 + l * 6.4, n = film.length === FN ? opts.calm ? 0 : time * 21 : -1; fx.globalAlpha = Math.min(1, l * 1.4);
+    if (n >= 0) { fx.drawImage(film[Math.floor(n) % FN], a[0], a[1] - tall + 3, w, tall); fx.save(); fx.translate(b[0], 0); fx.scale(-1, 1); fx.globalAlpha *= .6; fx.drawImage(film[Math.floor(n * .83 + 17) % FN], 0, a[1] - tall * .72 + 3, w, tall * .72); fx.restore(); } fx.globalAlpha = 1; if (opts.calm) return;
+    for (fire.due += dt * l * 1.5; fire.due > 1; fire.due--) fire.p.push({ x: a[0] + Math.random() * w, y: a[1] - tall * .4, vx: (Math.random() - .5) * 26, vy: -34 - Math.random() * 48, s: 1.6 + Math.random() * 1.5, t: 0, life: 1 + Math.random() * 1.2, w: Math.random() * 6 });
+    for (const q of fire.p) { q.t += dt; const k = q.t / q.life; if (k >= 1) continue; q.x += (q.vx + Math.sin(q.w + q.t * 7) * 16) * dt; q.y += q.vy * dt; const s = q.s * (1 - k * .4) * 2; fx.globalAlpha = 1 - k; fx.drawImage(dot, q.x - s, q.y - s, s * 2, s * 2); }
+    fx.globalAlpha = 1; fire.p = fire.p.filter(q => q.t < q.life);
+  }
   let time = 0, idle = 0, fps = [];
   function drawOver(dt) {
     fx.setTransform(dpr, 0, 0, dpr, 0, 0); fx.clearRect(0, 0, W, H);
     fx.globalCompositeOperation = 'lighter';
     if (flames.show) for (let i = 0; i < 3; i++) { const x = flames.x + i * 19, y = flames.y, l = flames.lit[i] += ((i < flames.n ? 1 : 0) - flames.lit[i]) * Math.min(1, dt * 4); if (l < .03) continue; const s = Math.sin(time * 9 + i * 2) * .6 + Math.sin(time * 5.3 + i) * .7; fx.globalAlpha = l; fx.drawImage(dot, x - 15, y - 17, 30, 30); fx.fillStyle = '#ffdf96'; fx.beginPath(); fx.moveTo(x + s, y - 11 * l); fx.quadraticCurveTo(x + 5, y - 1, x, y + 3); fx.quadraticCurveTo(x - 5, y - 1, x + s, y - 11 * l); fx.fill(); fx.globalAlpha = 1; }
+    drawFire(dt);
     for (const r of rings) { r.t += dt * 3.2; const k = Math.min(1, r.t), s = r.s * (1 + k * 1.3); fx.globalAlpha = (1 - k) ** 1.5; fx.drawImage(dot, r.p[0] - s, r.p[1] - s, s * 2, s * 2); } fx.globalAlpha = 1; rings = rings.filter(r => r.t < 1);
     for (const c of cords) { c.t += dt * 1000 / c.ms; const h = Math.min(1, c.t * 1.7), t0 = Math.max(0, (c.t - .42) / .58); if (h >= 1 && !c.hit) { c.hit = true; c.done?.(); } fx.lineCap = 'round'; for (const [w, col] of [[9, 'rgba(255,150,40,.14)'], [4, 'rgba(255,190,90,.4)'], [1.6, 'rgba(255,244,205,.95)']]) { fx.strokeStyle = col; fx.lineWidth = w * c.w; fx.beginPath(); for (let i = 0; i <= 18; i++) fx.lineTo(...along(c, t0 + (h - t0) * i / 18)); fx.stroke(); } const p = along(c, h); if (h < 1) fx.drawImage(dot, p[0] - 16, p[1] - 16, 32, 32); } cords = cords.filter(c => c.t < 1);
     fx.globalCompositeOperation = 'source-over';
@@ -216,7 +239,7 @@ export async function makeScene(canvas, over, opts) {
     requestAnimationFrame(frame); const dt = Math.min(.05, (now - prev) / 1000 || 0); prev = now; if (document.hidden) return; time += dt;
     tick(dt);
     if (dirty) { gl.shadowMap.needsUpdate = shadowDirty; gl.render(scene, cam); dirty = shadowDirty = false; fps.push(dt); if (fps.length > 240) fps.shift(); }
-    const busy = bits.length || cords.length || rings.length; idle += dt; if (busy || idle > .05) { drawOver(busy ? dt : idle); idle = 0; }
+    const busy = bits.length || cords.length || rings.length || fire.lit > .05 && !opts.calm; idle += dt; if (busy || idle > .05) { drawOver(busy ? dt : idle); idle = 0; }
   }
   requestAnimationFrame(frame);
 
@@ -225,5 +248,5 @@ export async function makeScene(canvas, over, opts) {
     const list = tiles.filter(t => t && t.body).map(t => t.mesh), at = (a, b) => { v2.set(a / W * 2 - 1, 1 - b / H * 2); ray.setFromCamera(v2, cam); const h = ray.intersectObjects(list, false)[0]; return h ? h.object.userData.t.i : -1; };
     let i = at(x, y); for (let k = 0; i < 0 && k < 8; k++) i = at(x + Math.cos(k * .785) * 13, y + Math.sin(k * .785) * 13); return i;
   }
-  return { show, stir, stirTo, stirEnd, rackRim, rack: () => live.filter(t => t.hid != null), reveal, blast, setBacks, lift, grab, drag, release, over: over_, rim, nope, join, cord, burst, resize, pick, flames, run, onhit: f => { heard = f; }, setDim: (i, d) => tiles[i] && setMat(tiles[i], d ? 1 : 0), where: i => tiles[i] && screen(tiles[i].home.clone().add(new T.Vector3(0, 0, TD / 2))), has: i => !!tiles[i], redraw: () => { dirty = shadowDirty = true; }, stats: () => ({ calls: gl.info.render.calls, tris: gl.info.render.triangles, bodies: live.length, awake: live.filter(t => t.body && !t.locked && !t.body.isSleeping()).length}), debug: { live: () => live, trayY: () => trayY, TRAY, tick: sec => { for (let t = 0; t < sec; t += 1 / 60) { time += 1 / 60; tick(1 / 60); } }, world, speed: n => { const a = performance.now(); for (let i = 0; i < n; i++) world.step(events); return (performance.now() - a) / n; } } };
+  return { show, stir, stirTo, stirEnd, rackRim, rack: () => live.filter(t => t.hid != null), reveal, blast, setBacks, lift, grab, drag, release, over: over_, rim, nope, join, cord, burst, resize, pick, flames, burn, run, onhit: f => { heard = f; }, setDim: (i, d) => tiles[i] && setMat(tiles[i], d ? 1 : 0), where: i => tiles[i] && screen(tiles[i].home.clone().add(new T.Vector3(0, 0, TD / 2))), has: i => !!tiles[i], redraw: () => { dirty = shadowDirty = true; }, stats: () => ({ calls: gl.info.render.calls, tris: gl.info.render.triangles, bodies: live.length, awake: live.filter(t => t.body && !t.locked && !t.body.isSleeping()).length}), debug: { live: () => live, trayY: () => trayY, TRAY, tick: sec => { for (let t = 0; t < sec; t += 1 / 60) { time += 1 / 60; tick(1 / 60); } }, world, speed: n => { const a = performance.now(); for (let i = 0; i < n; i++) world.step(events); return (performance.now() - a) / n; } } };
 }
