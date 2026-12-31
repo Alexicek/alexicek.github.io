@@ -17,8 +17,8 @@ export function makeAudio(set) {
     const ir = c.createBuffer(2, c.sampleRate * 2.1, c.sampleRate); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let lp = 0; for (let i = 0; i < d.length; i++) { const t = i / c.sampleRate; lp += ((Math.random() * 2 - 1) - lp) * (.55 * Math.exp(-t * 1.6) + .06); d[i] = lp * Math.exp(-t * 3.1) * (t < .012 ? .2 : 1); } }
     const con = c.createConvolver(); con.buffer = ir; wet = c.createGain(); wet.gain.value = .55; wet.connect(con).connect(out);
   }
-  const files = () => { const l = []; for (const k in KIT) for (const n of KIT[k]) l.push(`${k}-${n}.mp3`); for (const [n, k] of [['clink', 12], ['land', 6], ['slam', 5]]) for (let i = 0; i < k; i++) l.push(n + i + '.wav'); l.push('gliss.mp3', 'gong.mp3', 'chime.mp3'); return l; };
-  const load = c => { const one = f => fetch('data/sound/' + f + '?v=2').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => c.decodeAudioData(b, ok, no))).then(b => { bufs[f.split('.')[0]] = b; }).catch(() => {}), l = files(), a = l.filter(f => /wav/.test(f)), b = l.filter(f => !/wav/.test(f)); return Promise.all(a.map(one)).then(() => Promise.all(b.map(one))); };
+  const files = () => { const l = []; for (const k in KIT) for (const n of KIT[k]) l.push(`${k}-${n}.mp3`); for (const [n, k] of [['clink', 12], ['land', 6], ['slam', 5], ['locked', 4], ['blast', 2]]) for (let i = 0; i < k; i++) l.push(n + i + '.wav'); l.push('gliss.mp3', 'gong.mp3', 'chime.mp3'); return l; };
+  const load = c => { const one = f => fetch('data/sound/' + f + '?v=3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => c.decodeAudioData(b, ok, no))).then(b => { bufs[f.split('.')[0]] = b; }).catch(() => {}), l = files(), a = l.filter(f => /wav/.test(f)), b = l.filter(f => !/wav/.test(f)); return Promise.all(a.map(one)).then(() => Promise.all(b.map(one))); };
   function voice(name, { t = 0, rate = 1, vol = 1, pan = 0, to = fx, send = 0, stop, fade = 0 } = {}) {
     const b = bufs[name]; if (!b || !ctx) return; const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.playbackRate.value = rate; const at = Math.max(ctx.currentTime, t); g.gain.setValueAtTime(fade ? 0 : vol, at); if (fade) g.gain.linearRampToValueAtTime(vol, at + fade); let e = g; if (ctx.createStereoPanner && pan) { const p = ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(p); e = p; } s.connect(g); e.connect(to); if (send) { const w = ctx.createGain(); w.gain.value = send * (to === music ? music.gain.value > 0 ? 1.3 : 0 : 1); e.connect(w); w.connect(wet); }
     s.start(at); if (stop) { g.gain.setValueAtTime(vol, at + stop); g.gain.linearRampToValueAtTime(0, at + stop + (fade || .4)); s.stop(at + stop + (fade || .4) + .05); }
@@ -38,22 +38,36 @@ export function makeAudio(set) {
     q.bar++;
   }
   function tick() { if (!ctx || ctx.state !== 'running') return; if (q.next < ctx.currentTime - .5) q.next = ctx.currentTime + .15; while (q.next < ctx.currentTime + .7) { const T = TUNES[q.tune], beat = 60 / T.bpm; if (q.bar >= T.form.length * 2) { q.tune = (q.tune + 1) % TUNES.length; q.bar = 0; q.note = 0; q.next += 5; continue; } phrase(T, q.next, beat); q.next += 16 * beat; } }
+  // Ambience: one long recording at a time, overlapped with itself so the join can't be heard
+  let amb = null, bolt = -9, lastBolt = -1; const FADE = 3.5, LEVEL = { garden: .3, rain: .3, fire: .42 };
+  function settle() {
+    if (!ctx) return; const want = LEVEL[set.place] ? set.place : null; if (amb?.name === want) return;
+    if (amb) { const old = amb; clearTimeout(old.timer); old.bus.gain.setTargetAtTime(0, ctx.currentTime, .5); setTimeout(() => { for (const s of old.on) try { s.stop(); } catch {} old.bus.disconnect(); }, 2600); amb = null; } if (!want) return;
+    const me = amb = { name: want, on: [], bus: ctx.createGain(), timer: 0, next: 0 }; me.bus.gain.value = 0; me.bus.connect(out); const id = 'amb-' + want;
+    const go = b => { if (amb !== me) return; me.bus.gain.setTargetAtTime(LEVEL[want], ctx.currentTime, 1.2); me.next = ctx.currentTime + .05; const turn = () => { if (amb !== me) return; while (me.next < ctx.currentTime + 8) { const s = ctx.createBufferSource(), g = ctx.createGain(), at = me.next, end = at + b.duration; s.buffer = b; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(.72, at + FADE / 2); g.gain.linearRampToValueAtTime(1, at + FADE); g.gain.setValueAtTime(1, end - FADE); g.gain.linearRampToValueAtTime(.72, end - FADE / 2); g.gain.linearRampToValueAtTime(0, end); s.connect(g).connect(me.bus); s.start(at); me.on.push(s); if (me.on.length > 3) me.on.shift(); me.next = end - FADE; } me.timer = setTimeout(turn, 3000); }; turn(); };
+    if (bufs[id]) go(bufs[id]); else fetch(`data/sound/${id}.mp3?v=3`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no))).then(b => { bufs[id] = b; go(b); }).catch(() => { if (amb === me) amb = null; });
+  }
   const recent = [];
   function stone(name, vol, cut, rate, pan) { const b = bufs[name]; if (!b || !ctx) return; const s = ctx.createBufferSource(), g = ctx.createGain(), f = ctx.createBiquadFilter(), w = ctx.createGain(); s.buffer = b; s.playbackRate.value = rate; f.type = 'lowpass'; f.frequency.value = Math.min(cut, ctx.sampleRate * .45); f.Q.value = .3; g.gain.value = vol; w.gain.value = .07; let e = s.connect(f).connect(g); if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan * .6; e = e.connect(p); } e.connect(fx); e.connect(w).connect(wet); s.start(); }
   const api = {
     // Must be called from a tap. iPhones stay silent otherwise.
-    start() { if (!ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; ctx = new C(); graph(ctx); ready = load(ctx).then(() => { q.next = ctx.currentTime + .4; timer = setInterval(tick, 180); }); } if (ctx.state !== 'running') ctx.resume().catch(() => {}); },
+    start() { if (!ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; ctx = new C(); graph(ctx); ready = load(ctx).then(() => { q.next = ctx.currentTime + .4; timer = setInterval(tick, 180); }); } if (ctx.state !== 'running') ctx.resume().catch(() => {}); settle(); },
     ready: () => ready, heat(n) { q.heat = n; }, tune(i) { if (q.tune !== i) { q.tune = i; q.bar = 0; q.note = 0; if (ctx) q.next = Math.max(q.next, ctx.currentTime + .3); } },
-    apply() { if (!ctx) return; const t = ctx.currentTime; music.gain.setTargetAtTime(set.music ? 1.3 : 0, t, .12); fx.gain.setTargetAtTime(set.sound ? 1 : 0, t, .03); },
+    apply() { if (!ctx) return; const t = ctx.currentTime; music.gain.setTargetAtTime(set.music ? 1.3 : 0, t, .12); fx.gain.setTargetAtTime(set.sound ? 1 : 0, t, .03); settle(); },
     // One stone touching another. The harder the knock, the louder, brighter and heavier it is
     hit({ speed, table, pan, press }) {
       if (!ctx || press || !set.sound) return; const now = ctx.currentTime; while (recent.length && now - recent[0] > .09) recent.shift(); if (recent.length > 6 || now - (recent[recent.length - 1] ?? -1) < .009) return; recent.push(now);
       const f = Math.min(1, speed / 13), v = .05 + .95 * f ** 1.35; let i; const n = table ? 6 : 12; do i = Math.floor(Math.random() * n); while (i === last); last = i;
       stone((table ? 'land' : 'clink') + i, v * (table ? .95 : .85), 1500 + 15000 * f ** .8, .94 + Math.random() * .12, pan);
     },
+    // A tile that will not move: a short grind and two dull knocks
+    locked(pan = 0) { const n = ctx ? ctx.currentTime : 0; if (n - bolt < .22) return; bolt = n; let i; do i = Math.floor(Math.random() * 4); while (i === lastBolt); lastBolt = i; stone('locked' + i, 1, 20000, .95 + Math.random() * .1, pan); },
+    blast(pan = 0) { stone('blast' + (Math.random() * 2 | 0), 1, 20000, .95 + Math.random() * .1, pan); },
+    reveal() { voice('chime', { vol: .16, rate: .75, send: .5 }); },
+    place() { settle(); },
     slam(pan = 0) { stone('slam' + (Math.random() * 5 | 0), 1, 20000, .96 + Math.random() * .07, pan); },
     // each link in the thread is the next note of the tune
-    note(n, pan = 0) { const T = TUNES[q.tune], l = [...T.phrases.a, ...T.phrases.b, ...T.phrases.c], d = l[q.note++ % l.length][1]; play('z', deg(d + 5), { vol: Math.min(.62, .34 + n * .03), pan: pan * .4, send: .5 }); if (n >= 4) play('h', deg(d), { vol: .2, send: .5 }); if (n >= 7) voice('chime', { vol: .1, send: .6 }); },
+    note(n, pan = 0) { if (!set.notes) return; const T = TUNES[q.tune], l = [...T.phrases.a, ...T.phrases.b, ...T.phrases.c], d = l[q.note++ % l.length][1]; play('z', deg(d + 5), { vol: Math.min(.62, .34 + n * .03), pan: pan * .4, send: .5 }); if (n >= 4) play('h', deg(d), { vol: .2, send: .5 }); if (n >= 7) voice('chime', { vol: .1, send: .6 }); },
     knot(n) { if (n >= 3) voice('gliss', { vol: Math.min(.6, .22 + n * .05), send: .45 }); const t = ctx ? ctx.currentTime : 0;[0, 2, 4, 5].forEach((d, i) => play('h', deg(d - (n > 4 ? 0 : 5)), { t: t + .05 + i * .06, vol: .34, send: .5 })); if (n >= 5) voice('chime', { t: t + .25, vol: .3, send: .7 }); },
     snap() { play('z', deg(-4), { vol: .34, send: .3 }); play('z', deg(-5), { t: ctx ? ctx.currentTime + .09 : 0, vol: .28, send: .3 }); },
     gong() { voice('gong', { vol: .7, send: .6 }); },
