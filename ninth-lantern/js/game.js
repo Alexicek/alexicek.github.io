@@ -1,6 +1,6 @@
-import * as R from './rules.js?v=6';
-import { makeScene } from './scene.js?v=6';
-import { makeAudio } from './audio.js?v=6';
+import * as R from './rules.js?v=7';
+import { makeScene } from './scene.js?v=7';
+import { makeAudio } from './audio.js?v=7';
 const $ = q => document.querySelector(q), KEY = 'ninth-lantern-v1', TEST = new URLSearchParams(location.search).has('test');
 const RUN = [
   { pick: ['steps'], copies: 2, knots: 2, bright: 600, special: { gold: 1, ember: 1 }, note: 'A gentle start. You can always finish it.' },
@@ -126,7 +126,7 @@ function settings() {
   for (const c of $('#panel').querySelectorAll('[data-p]')) c.onclick = () => { set.place = c.dataset.p; for (const o of $('#panel').querySelectorAll('[data-p]')) o.setAttribute('aria-pressed', String(o === c)); sync(); };
 }
 // Full screen. Phones and tablets that allow it do it on Play. iPhone Safari doesn't, so show the Home Screen way.
-const root = document.documentElement, canFull = !!(document.fullscreenEnabled && root.requestFullscreen), alone = () => matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches || navigator.standalone === true, small = matchMedia('(pointer:coarse)').matches;
+const root = document.documentElement, canFull = !!(document.fullscreenEnabled && root.requestFullscreen), framed = window.parent !== window, alone = () => framed || matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches || navigator.standalone === true, small = matchMedia('(pointer:coarse)').matches;
 const goFull = () => { if (canFull && small && !alone() && !document.fullscreenElement) root.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); };
 function fullHelp() { show(`${h2('Play full screen')}<p>iPhone browsers don't let a game do this by itself. Adding it to your Home Screen does, and gives the board much more room.</p><ul class="how"><li>In Safari, tap <b>Share</b>.</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open Ninth Lantern from its new icon.</li></ul><p class="soft small">The icon keeps its own progress, so finish this board first if you want to.</p><button class="plate wide" id="ok">Got it</button>`, { '#ok': hide }); }
 const sync = () => { snd.apply(); if (s && $('#app').dataset.screen === 'play') mark(); save(); };
@@ -137,7 +137,7 @@ function title() { s = null; go('title'); view.show(SHOW.P, SHOW.face, SHOW.P.ma
 const readBoard = () => { try { const b = JSON.parse(localStorage.getItem(KEY))?.board; return b && Array.isArray(b.P) && b.P.length === b.face.length && b.P.length === b.on.length && R.LAYOUTS[b.layout] ? b : null; } catch { return null; } };
 (async () => {
   try { view = await makeScene($('#table'), $('#light'), opts); } catch (e) { console.error(e); $('#tag').textContent = 'This browser could not draw the table. Try Safari or Chrome, up to date.'; $('#go').textContent = 'Try again'; $('#go').disabled = false; $('#go').onclick = () => location.reload(); return; }
-  $('#full').hidden = alone() || canFull || !small; $('#full').onclick = fullHelp; addEventListener('resize', () => layout()); title();
+  $('#full').hidden = alone() || canFull || !small; $('#full').onclick = fullHelp; $('#deck').hidden = !framed; $('#deck').onclick = () => parent.postMessage('deck-close', location.origin); addEventListener('resize', () => layout()); title();
   addEventListener('pointerdown', () => snd.start(), true);
   $('#table').addEventListener('pointerdown', down); for (const [n, f] of [['pointermove', move], ['pointerup', up], ['pointercancel', up]]) $('#table').addEventListener(n, f); view.onhit(h => snd.hit(h));
   $('#go').onclick = () => { snd.start(); goFull(); const b = readBoard(); run && b ? resume(b) : begin(); }; $('#fresh').onclick = () => { goFull(); begin(); }; $('#how').onclick = how; $('#menu').onclick = settings; $('#undo').onclick = undo; $('#hint').onclick = hint;

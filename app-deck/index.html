@@ -23,6 +23,7 @@ dialog{width:min(100% - 24px,430px);max-height:calc(100% - 24px)}dialog::backdro
 .top{display:flex;gap:16px;align-items:center;margin-bottom:14px}.top .tile{flex:none;width:62px}
 dialog h3{margin:0;line-height:1.1}dialog p{margin:0 0 12px}.top p{margin:3px 0 0;font-size:15px;color:var(--soft)}
 #sLink{display:block;margin:0 0 6px;padding:12px;background:#000a;overflow-wrap:anywhere;-webkit-user-select:all;user-select:all}#sNote{min-height:100px;resize:vertical;margin-bottom:10px}
+#full{position:fixed;inset:0;z-index:20;background:#0b0a09}#full iframe{display:block;width:100%;height:100%;border:0}.playing{overflow:hidden}
 </style></head><body class="house"><main class="page">
 <header class="top-of-page"><torn-window shape="slim" picture="pictures/harbour" burst light="77.4 26.5" alt="A lighthouse rising out of torn black cloth above a harbour at night"></torn-window><h1><gold-text size="39" oneline>App Deck</gold-text></h1></header>
 <div class="tools slot"><gold-icon name="search" size="26"></gold-icon><input id="q" type="search" placeholder="Search apps" aria-label="Search apps" autocomplete="off"><button id="view" type="button" aria-label="Show as a list"><gold-icon name="menu" size="28"></gold-icon></button></div>
@@ -72,6 +73,10 @@ const draw=()=>{
   if(!err){$('msg').hidden=hit.length>0;$('msg').textContent='No apps match. Try another word or topic.'}
 };
 const opened=a=>{recent=[a.id,...recent.filter(i=>i!==a.id)].slice(0,8);seen[a.id]=a.version;mem.set('recent',recent);mem.set('seen',seen);setTimeout(draw,400)};
+// Opened from the Home Screen, an app marked "full" plays inside the deck, because iPhone puts browser bars round anything opened outside it
+const alone=()=>navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;
+const inside=(a,e)=>{if(!a.full||!alone()||new URL(a.url).origin!==location.origin)return;e.preventDefault();const d=document.createElement('div');d.id='full';d.innerHTML=`<iframe src="${esc(a.url)}" title="${esc(a.name)}" allow="autoplay; fullscreen"></iframe>`;document.body.append(d);document.documentElement.classList.add('playing');d.firstChild.focus()};
+addEventListener('message',e=>{if(e.origin===location.origin&&e.data==='deck-close'){$('full')?.remove();document.documentElement.classList.remove('playing')}});
 const load=async()=>{
   err=false;$('msg').hidden=false;$('msg').textContent='Loading apps…';
   try{const r=await fetch('apps.json',{cache:'no-cache'});if(!r.ok)throw 0;data=await r.json();baseline();
@@ -87,8 +92,8 @@ const share=()=>{const on=!!web(cur.share);$('sText').textContent=on?'Anyone wit
   $('sLink').textContent=on?cur.share:`Share ${cur.name}`;$('sCopy').textContent=$('sCopy').dataset.label=on?'Copy link':'Copy request';$('sMsg').hidden=!on;panel('pShare')};
 const copy=async(text,b,fallback)=>{const was=b.dataset.label||=b.textContent;try{await navigator.clipboard.writeText(text);b.textContent='Copied'}catch{fallback();b.textContent='Selected. Press and hold to copy'}setTimeout(()=>{b.textContent=b.dataset.label},1800)};
 const pickLink=()=>{const r=document.createRange();r.selectNodeContents($('sLink'));const g=getSelection();g.removeAllRanges();g.addRange(r)};
-$('deck').onclick=e=>{const m=e.target.closest('[data-menu]'),l=e.target.closest('a.open');if(m)openSheet(find(m.dataset.menu));else if(l)opened(find(l.dataset.id))};
-$('sOpen').onclick=()=>{opened(cur);$('sheet').close()};
+$('deck').onclick=e=>{const m=e.target.closest('[data-menu]'),l=e.target.closest('a.open');if(m)openSheet(find(m.dataset.menu));else if(l){const a=find(l.dataset.id);inside(a,e);opened(a)}};
+$('sOpen').onclick=e=>{inside(cur,e);opened(cur);$('sheet').close()};
 $('sPin').onclick=()=>{pins=pins.includes(cur.id)?pins.filter(i=>i!==cur.id):[...pins,cur.id];mem.set('pins',pins);pinText();draw()};
 $('sShare').onclick=share;
 $('sCopy').onclick=e=>copy($('sLink').textContent,e.currentTarget,pickLink);

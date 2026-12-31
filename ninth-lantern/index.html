@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Ninth Lantern"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="house/house.css"><link rel="stylesheet" href="game.css?v=6">
+<link rel="stylesheet" href="house/house.css"><link rel="stylesheet" href="game.css?v=7">
 </head>
 <body class="house">
 <canvas id="table"></canvas><canvas id="light"></canvas>
@@ -24,7 +24,7 @@
   <section id="title">
     <h1><gold-text size="38" center>Ninth Lantern</gold-text></h1>
     <p id="tag">Match carved tiles by lamplight.</p>
-    <div class="foot"><button class="plate wide" id="go" disabled>Setting the table</button><button class="line" id="fresh" hidden>Start again</button><button class="line" id="how">How to play</button><button class="line" id="full" hidden>Play full screen</button><p class="soft small">Playable test, version 0.4</p></div>
+    <div class="foot"><button class="plate wide" id="go" disabled>Setting the table</button><button class="line" id="fresh" hidden>Start again</button><button class="line" id="how">How to play</button><button class="line" id="full" hidden>Play full screen</button><button class="line" id="deck" hidden>Back to App Deck</button><p class="soft small">Playable test, version 0.4</p></div>
   </section>
   <section id="play">
     <header><div class="lamps" id="lamps" role="img" aria-label="3 flames left"></div><div class="kept"><gold-text size="23" id="kept" oneline>0</gold-text><small id="times"></small></div><div class="tools"><button class="ic" id="undo" aria-label="Undo"><gold-icon name="back" size="24"></gold-icon><b id="undos">3</b></button><button class="ic" id="hint" aria-label="Hint"><gold-icon name="star" size="24"></gold-icon></button><button class="ic" id="menu" aria-label="Settings"><gold-icon name="settings" size="25"></gold-icon></button></div></header>
@@ -34,5 +34,5 @@
 </main>
 <div id="shout" hidden aria-hidden="true"><p></p><gold-text size="54" center oneline>+100</gold-text></div>
 <div id="veil" hidden><div class="panel" id="panel" role="dialog" aria-modal="true"></div></div>
-<script src="house/house.js"></script><script type="module" src="js/game.js?v=6"></script>
+<script src="house/house.js"></script><script type="module" src="js/game.js?v=7"></script>
 </body></html>
