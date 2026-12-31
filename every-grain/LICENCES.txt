@@ -1,0 +1,17 @@
+EVERY GRAIN A JEWEL
+Original rules, code and pictures. Third-party material shipped with this game:
+
+Three.js 0.188.0 (vendor/three.js): MIT licence, copyright three.js authors. Full text in vendor/three-LICENSE.txt
+Lettering font: see house/FONT-LICENCE.txt
+
+Every sound (data/sound) is cut and mixed from public domain (CC0 1.0) recordings, except where noted:
+  Pouring sand by mariethompson, freesound.org/s/516920
+  Falling rocks by sassyde, freesound.org/s/271130
+  Glass shattering by C_Rogers, freesound.org/s/203375. Ice and glass by athenspublic, freesound.org/s/341579
+  Footsteps on sand by worthahep88, freesound.org/s/319224. Footsteps on snow by Ryding, freesound.org/s/94337
+  Digging gravel by lolamadeus, freesound.org/s/179341
+  Coins and low boom by Kenney, kenney.nl
+  Kalimba and finger cymbals: Versilian Community Sample Library by Versilian Studios
+  Waves: "WavesOnTheShore" by richardemoore, freesound.org/s/260263
+  "Marble hitting marble" by Scottrex05, freesound.org/s/593486
+  Stone clicks: "Stone on Stone Hit" by xtra1, freesound.org/s/858891

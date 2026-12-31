@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Every Grain a Jewel</title>
+<meta name="description" content="Clear a whole beach, starting with one grain of sand. Dig, set off landslides and find what's buried.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Every Grain a Jewel">
+<meta property="og:description" content="Clear a whole beach, starting with one grain of sand. Free, no sign-in.">
+<meta property="og:url" content="https://alexicek.github.io/every-grain/">
+<meta property="og:image" content="https://alexicek.github.io/every-grain/preview.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0b0a09">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Every Grain"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="house/house.css"><link rel="stylesheet" href="game.css?v=1">
+</head>
+<body class="house">
+<canvas id="sand" aria-label="The sand. Drag to dig."></canvas>
+<div id="pops" aria-hidden="true"></div>
+<main id="app" data-screen="load">
+  <section id="title">
+    <h1><gold-text size="34" center>Every Grain a Jewel</gold-text></h1>
+    <p id="tag">One beach. Start with one grain.</p>
+    <div class="foot"><button class="plate wide" id="go" disabled>Sifting the sand</button><button class="line" id="how">How to play</button><button class="line" id="full" hidden>Play full screen</button><button class="line" id="deck" hidden>Back to App Deck</button><p class="soft small">Playable test, version 0.1</p></div>
+  </section>
+  <section id="play">
+    <header>
+      <button class="ic" id="jewels" aria-label="Jewels"><gold-icon name="star" size="24"></gold-icon><b id="jn">0</b></button>
+      <div class="purse"><gold-text size="25" id="coins" oneline>0</gold-text><small id="left"></small></div>
+      <div class="tools"><button class="ic" id="relics" aria-label="Relics" hidden><gold-icon name="trophy" size="24"></gold-icon><b id="rn"></b></button><button class="ic" id="menu" aria-label="Settings"><gold-icon name="settings" size="25"></gold-icon></button></div>
+    </header>
+    <div id="space"><div id="slide"><span id="sname">Landslide</span><gold-text size="21" id="smult" lower oneline>x2</gold-text><i></i></div></div>
+    <p id="coach" aria-live="polite"></p>
+    <div id="dock">
+      <div class="where" id="where" hidden><button class="pick" data-to="sell" aria-pressed="true">Sell</button><button class="pick" data-to="kiln">Kiln<i></i></button><button class="pick" data-to="sieve">Sieve</button><button class="pick" id="brush" aria-pressed="false" hidden>Brush</button></div>
+      <div class="buy"><button class="plate" id="next"><span><b id="nn">Damp finger</b><small id="nc">40</small></span><i></i></button><div class="ups" id="ups"></div></div>
+    </div>
+  </section>
+</main>
+<div id="shout" hidden aria-hidden="true"><p></p><gold-text size="38" center oneline>Teaspoon</gold-text></div>
+<div id="veil" hidden><div class="panel" id="panel" role="dialog" aria-modal="true" tabindex="-1"></div></div>
+<script src="house/house.js"></script><script type="module" src="js/game.js?v=1"></script>
+</body></html>

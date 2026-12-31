@@ -1,0 +1,64 @@
+/* House style v2. Locked. Use as it is: never edit this copy or restyle these parts inside an app. */
+@font-face{font-family:House;src:url(house-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:House;src:url(house-700.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{color-scheme:dark;--ink:#f1e6cd;--soft:#cdbb95;--black:#0b0a09;--glow:radial-gradient(#5a3410cc,#1c100599 72%);--drop:drop-shadow(0 3px 3px #000)}
+.house,.house *{box-sizing:border-box;min-width:0}
+.house{margin:0;min-height:100%;background:var(--black) url(art/cloth.webp) 50% 0/400px 640px;color:var(--ink);font:400 17px/1.4 House,sans-serif;font-variant-numeric:lining-nums;overflow-x:clip;-webkit-text-size-adjust:100%}
+.house button,.house input,.house textarea,.house select{font:inherit;color:inherit}
+.house b,.house strong{font-weight:700}
+.house a{color:inherit}
+.house [hidden]{display:none!important}
+.house :focus-visible{outline:3px solid #fff;outline-offset:3px}
+.page{max-width:760px;margin:auto;padding:0 16px 40px}
+.soft{color:var(--soft)}
+.small{font-size:15px}
+/* gold lettering, numbers and symbols: made by house.js */
+gold-text,gold-number,gold-icon{display:inline-block;vertical-align:middle;filter:var(--drop)}
+gold-text,gold-number{max-width:100%;line-height:0}gold-text[center]{display:block;text-align:center}
+gold-text>span,gold-number>span{display:inline-block;position:relative}
+gold-text i,gold-number i{position:absolute;background-repeat:no-repeat}
+gold-icon{width:24px;height:24px;background-image:url(art/icons.webp);background-size:800% 400%;flex:none}
+/* the top of a screen: a tear with the title in the space above it */
+.top-of-page{position:relative;margin:0 -16px;line-height:0;overflow:hidden}
+.top-of-page h1{position:absolute;left:16px;top:14px;width:69%;max-width:560px;margin:0;line-height:0}.top-of-page h1 gold-text{display:block;margin-left:-3px!important;filter:drop-shadow(0 5px 5px #000)}
+/* a tear with a picture behind it */
+torn-window{display:block;position:relative;line-height:0;aspect-ratio:1105/325}torn-window[shape=slim]{aspect-ratio:1194/696}torn-window[shape=full]{aspect-ratio:1194/1158}
+torn-window>*{position:absolute;inset:0}
+torn-window>.lip{width:100%;height:100%;pointer-events:none}torn-window>.fronts{pointer-events:none}torn-window>.over{line-height:1.3}
+torn-window>.inside{-webkit-mask:var(--hole) center/100% 100% no-repeat;mask:var(--hole) center/100% 100% no-repeat}torn-window>.inside>*{position:absolute;inset:0;width:100%;height:100%}
+torn-window .pic{position:absolute;inset:0;width:100%;height:100%;transition:opacity .7s}torn-window .pic.coming{opacity:0}torn-window .fronts .going{opacity:0}
+torn-window>.lamp{visibility:hidden;background:url(art/cloth.webp) 50% 0/400px 640px;filter:brightness(4.2) sepia(1) saturate(2.6) hue-rotate(-6deg);--m:radial-gradient(circle at var(--lx,50%) var(--ly,30%),#000d 0,#0009 14%,#0004 26%,#0000 40%);-webkit-mask:var(--m);mask:var(--m);animation:house-lamp 6s ease-in-out infinite}torn-window>.lamp.on{visibility:visible}@keyframes house-lamp{50%{opacity:.72}}
+/* buttons */
+.plate,.ghost{display:inline-grid;grid-auto-flow:column;gap:10px;place-items:center;place-content:center;min-height:52px;padding:4px 14px;border:10px solid #0000;background:none;font-weight:700;font-size:19px;line-height:1.15;text-align:center;text-decoration:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:#0000;transition:transform .12s,filter .12s}
+.house .plate{border-image:url(art/plate.webp) 30 34 fill/10px stretch;color:#1d1003;text-shadow:0 1px 0 #ffe9a8b0;filter:drop-shadow(0 5px 5px #000c)}
+.ghost{border-image:url(art/frame.webp) 26/7px stretch;filter:var(--drop)}
+.plate:active,.ghost:active{transform:translateY(2px) scale(.985);filter:brightness(.88) drop-shadow(0 1px 1px #000)}
+.wide{width:100%}
+/* the quiet actions under a main button */
+.line{display:block;width:100%;min-height:50px;padding:4px 14px;border:0;border-top:1px solid #000;box-shadow:inset 0 1px 0 #3f382b;background:none;font-size:18px;text-align:center;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:#0000}.line:active{background:#fff1}
+/* tabs: a small gold bar marks the chosen one */
+.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin:8px -16px 0;padding:2px 12px 6px}
+.tabs>button{flex:none;min-height:48px;padding:6px 13px;border:0;background:none;color:var(--soft);white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:#0000}
+.tabs>button[aria-pressed=true],.tabs>button[aria-selected=true]{font-weight:700;color:var(--ink);background:url(art/rule.webp) 50% 41px/calc(100% - 22px) 5px no-repeat}
+/* choices: a chosen one gets the gold frame and warm light */
+.pick{min-height:46px;padding:4px 12px;border:7px solid #0000;background:none;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:#0000}
+.pick[aria-pressed=true],.pick[aria-selected=true]{border-image:url(art/frame.webp) 26/7px stretch;background:var(--glow) padding-box;font-weight:700}
+.framed{border:9px solid #0000;border-image:url(art/frame.webp) 26/8px stretch;filter:var(--drop)}
+.panel{padding:16px;border:9px solid #0000;border-image:url(art/frame.webp) 26/9px stretch;background:var(--black) url(art/cloth.webp) 50% 30%/400px 640px border-box;color:var(--ink)}
+/* text boxes sit in a dark slot. For a search box, put the symbol and the input inside class="slot" */
+.field,.slot{border:0;border-radius:3px;background:#000b;box-shadow:inset 0 4px 9px #000,0 1px 0 #453c2c}
+.field{display:block;width:100%;min-height:52px;padding:10px 12px;font-size:18px;-webkit-appearance:none;appearance:none}
+.slot{display:flex;align-items:center;gap:10px;padding:0 12px}.slot>input{flex:1;height:52px;padding:0;border:0;background:none;font-size:18px;outline:0}.slot>button{border:0;background:none;width:44px;height:48px;padding:0;margin-right:-8px;cursor:pointer}
+.house .slot>input:focus-visible{outline:0}.house .field:focus-visible,.slot:focus-within{outline:0;box-shadow:inset 0 4px 9px #000,0 0 0 2px var(--ink)}
+.field::placeholder,.slot>input::placeholder{color:var(--soft);opacity:1}
+.rule{height:5px;border:0;margin:16px 0;background:url(art/rule.webp) center/100% 100% no-repeat;filter:var(--drop)}
+.rows{list-style:none;margin:0;padding:0}.rows>*{border-bottom:1px solid #000;box-shadow:0 1px 0 #3a352d}
+.tile{position:relative;display:block;aspect-ratio:1;isolation:isolate}
+.tile>*{display:block;width:100%;height:100%;object-fit:cover;border-radius:24%}
+.tile::after{content:"";position:absolute;inset:-2px;background:url(art/tile.webp) center/100% 100% no-repeat;filter:drop-shadow(0 3px 3px #000)}
+.switch{appearance:none;-webkit-appearance:none;position:relative;flex:none;width:62px;height:34px;margin:5px 0;background:url(art/track.webp) center/100% 100% no-repeat;cursor:pointer;filter:var(--drop)}
+.switch::before{content:"";position:absolute;inset:4px;border-radius:20px;background:#000c}
+.switch:checked::before{background:linear-gradient(90deg,#8a5417,#2a1706)}
+.switch::after{content:"";position:absolute;left:4px;top:4px;width:26px;height:26px;background:url(art/knob.webp) center/100% 100% no-repeat;transition:transform .18s;filter:brightness(.5) saturate(.5)}
+.switch:checked::after{transform:translateX(28px);filter:none}
+@media (prefers-reduced-motion:reduce){.house *{transition:none!important;animation:none!important}}
