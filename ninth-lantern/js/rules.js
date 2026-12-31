@@ -7,7 +7,6 @@ export const suitOf = f => f >= 27 ? 3 : Math.floor(f / 9);
 export const numberOf = f => f >= 27 ? 0 : f % 9 + 1;
 export const NAMES = ['Dots', 'Bamboo', 'Characters'];
 export const nameOf = f => f < 27 ? `${NAMES[suitOf(f)]} ${numberOf(f)}` : ['East wind', 'South wind', 'West wind', 'North wind', 'White dragon', 'Green dragon', 'Red dragon'][f - 27];
-export const links = (a, b) => a != null && b != null && !isHonour(a) && !isHonour(b) && (suitOf(a) === suitOf(b) || numberOf(a) === numberOf(b));
 
 export function random(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const shuffle = (a, r) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -51,14 +50,16 @@ function lay(P, on, faces, r) {
   return null;
 }
 // copies 2: can never get stuck. copies 4: it can. knots: how many wind and dragon pairs.
+// Number tiles are chosen in neighbourly groups, so that there are always sets to be found.
+function family(n, r) { const o = new Set(); let v = 1 + Math.floor(r() * 7); while (o.size < n) { const su = Math.floor(r() * 3), a = Math.max(1, Math.min(7, v + Math.floor(r() * 3) - 1)); for (let k = 0; k < 3 && o.size < n; k++) o.add(su * 9 + a + k - 1); if (r() < .3) v = 1 + Math.floor(r() * 7); } return shuffle([...o], r); }
 export function deal(layout, seed, { copies = 4, knots = 4, opening = 3 } = {}) {
   const P = LAYOUTS[layout].tiles, r = random(seed), n = P.length / 2, on = P.map(() => true); let best = null, most = -1;
   for (let t = 0; t < 40; t++) {
-    const each = copies / 2, hon = shuffle([27, 28, 29, 30, 31, 32, 33], r), num = shuffle([...Array(27).keys()], r), f = [];
+    const each = copies / 2, hon = shuffle([27, 28, 29, 30, 31, 32, 33], r), num = family(Math.min(27, Math.ceil((n - Math.min(knots, 7 * each)) / each)), r), f = [];
     for (const h of hon) for (let i = 0; i < each && f.length < knots; i++) f.push(h);
     for (const h of num) for (let i = 0; i < each && f.length < n; i++) f.push(h);
     const face = lay(P, on, f, r); if (!face) continue;
-    const s = { layout, seed, P, face, on: on.slice(), copies, last: null, thread: 0, pot: 0, kept: 0, best: 0, moves: 0 }, o = pairs(s).length;
+    const s = { layout, seed, P, face, on: on.slice(), copies, hand: [], sets: 0, kept: 0, moves: 0 }, o = pairs(s).length;
     if (o > most) { best = s; most = o; } if (o >= opening) break;
   }
   return best;
@@ -88,20 +89,31 @@ export function sweep(s, seed) {
   s.on[pick[0]] = s.on[pick[1]] = false; s.kept += STEP; return pick;
 }
 export const STEP = 10;
-// What a match would do, without doing it
-export function preview(s, i, j = i) { const f = s.face[i]; return isHonour(f) ? 'knot' : !s.thread ? 'start' : links(s.last, f) || s.mat?.[i] === JADE || s.mat?.[j] === JADE ? 'link' : 'break'; }
+// The box. Every matched pair adds its face. Three that belong together make a set and leave with a score.
+export const BOX = 4, TYPES = { run: { name: 'Run', worth: 100 }, number: { name: 'Three of a number', worth: 150 }, honours: { name: 'Winds and dragons', worth: 80 } };
+export const times = sets => Math.min(5, sets + 1);
+export function kindOf(three) {                                       // each: { f, jade }
+  const t = three.filter(q => !q.jade), hon = t.filter(q => isHonour(q.f)).length; if (hon) return hon === t.length ? 'honours' : null;
+  const n = t.map(q => numberOf(q.f)).sort((a, b) => a - b); if (n.every(v => v === n[0])) return 'number';
+  if (new Set(t.map(q => suitOf(q.f))).size > 1 || new Set(n).size < n.length) return null; return n[n.length - 1] - n[0] <= 2 ? 'run' : null;
+}
+// The best set in the box that uses its newest face, or null
+export function findSet(hand) {
+  const z = hand.length - 1; let best = null; for (let a = 0; a < z; a++) for (let b = a + 1; b < z; b++) { const three = [hand[a], hand[b], hand[z]], k = kindOf(three); if (!k) continue; const worth = TYPES[k].worth * (three.some(q => q.gold) ? 2 : 1); if (!best || worth > best.worth) best = { type: k, at: [a, b, z], worth }; } return best;
+}
+const asTile = (s, i, j = i) => ({ f: s.face[i], jade: s.mat?.[i] === JADE || s.mat?.[j] === JADE, gold: s.mat?.[i] === GOLD || s.mat?.[j] === GOLD });
+export const finishes = (s, i, j = i) => hidden(s, i) ? null : findSet([...s.hand.slice(-BOX), asTile(s, i, j)]);
+// Every face that would finish a set now, best first
+export const wanted = s => [...Array(34).keys()].map(f => [f, findSet([...s.hand, { f }])]).filter(q => q[1]).sort((a, b) => b[1].worth - a[1].worth).map(q => q[0]);
 export function match(s, i, j) {
   if (i === j || !s.on[i] || !s.on[j] || s.face[i] !== s.face[j] || !(opens(s, i, j) || opens(s, j, i))) return null;
-  const has = k => s.mat?.[i] === k || s.mat?.[j] === k, kind = preview(s, i, j), f = s.face[i], e = { kind, face: f, gained: 0, lost: 0, gold: has(GOLD), jade: has(JADE), ember: has(EMBER) }, unit = STEP * (e.gold ? 2 : 1);
-  s.on[i] = s.on[j] = false; s.moves++;
-  if (kind === 'knot') { e.gained = s.pot + unit; s.kept += e.gained; e.tied = s.thread; s.pot = 0; s.thread = 0; s.last = null; }
-  else {
-    if (kind === 'break') { e.gained = Math.floor(s.pot / 2); e.lost = s.pot - e.gained; s.kept += e.gained; s.pot = 0; s.thread = 0; }
-    s.thread++; s.pot += unit * s.thread; s.last = f; s.best = Math.max(s.best, s.thread);
-  }
+  const t = asTile(s, i, j), e = { face: s.face[i], gold: t.gold, jade: t.jade, ember: s.mat?.[i] === EMBER || s.mat?.[j] === EMBER, id: s.moves };
+  s.on[i] = s.on[j] = false; s.moves++; s.kept += STEP; s.hand = [...s.hand, { ...t, id: e.id }];
+  const set = findSet(s.hand);
+  if (set) { const x = times(s.sets), at = new Set(set.at); e.set = { ...set, times: x, score: set.worth * x, ids: set.at.map(k => s.hand[k].id) }; s.kept += e.set.score; s.sets++; s.hand = s.hand.filter((_, k) => !at.has(k)); }
+  else if (s.hand.length > BOX) { e.out = s.hand[0].id; s.hand = s.hand.slice(1); }
   if (e.ember && s.on.some(Boolean)) e.swept = sweep(s, (s.seed || 1) + s.moves * 97);
-  if (!s.on.some(Boolean)) { e.clear = true; e.final = s.pot; s.kept += s.pot; s.pot = 0; }
-  else if (!pairs(s).length) e.stuck = true;
+  if (!s.on.some(Boolean)) e.clear = true; else if (!pairs(s).length) e.stuck = true;
   return e;
 }
 // Stuck: shuffle what is left into a board that can be cleared. If the tiles are stacked so that no deal works, set them out flat.
@@ -112,6 +124,12 @@ export function reshuffle(s, seed) {
   let face = lay(s.P, s.on, faces, r);
   if (!face) { const P = s.P.slice(); left.forEach((i, k) => { P[i] = [2 + 2 * (k % 4), 2 + 2 * Math.floor(k / 4), 0]; }); s.P = P; face = lay(P, s.on, faces, r); }
   for (const i of left) s.face[i] = face[i];
-  s.pot = Math.floor(s.pot / 2); s.kept += s.pot; s.pot = 0; s.thread = 0; s.last = null; if (s.mat) s.mat = s.mat.map((k, i) => s.on[i] && isHonour(s.face[i]) ? 0 : k);
+  if (s.mat) s.mat = s.mat.map((k, i) => s.on[i] && isHonour(s.face[i]) ? 0 : k);
   return s;
+}
+// For the first board: lay out several and keep the one where an untutored player makes the most sets
+export function generous(id, seed, o, tries = 10) {
+  let best = null; for (let k = 0; k < tries; k++) { const s = deal(id, seed + k * 71, o); let low = 9, sum = 0;
+    for (let g = 0; g < 6; g++) { const c = { ...s, on: s.on.slice(), hand: [] }, r = random(seed + g * 7 + k); for (;;) { const m = pairs(c); if (!m.length) break; match(c, ...(m.find(p => finishes(c, ...p)) || m[Math.floor(r() * m.length)])); } low = Math.min(low, c.sets); sum += c.sets; }
+    const v = low * 6 + sum; if (!best || v > best.v) best = { v, s }; } return best.s;
 }
