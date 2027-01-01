@@ -30,3 +30,6 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 @media (prefers-reduced-motion:reduce){#shout.go{animation:none}}
 @media (max-height:640px){#title h1{margin-top:1vh}.foot .line{min-height:42px}#next{min-height:54px}}
 @media (max-width:360px){.where .pick{font-size:15px}.up,.up small{font-size:13px}.buy{grid-template-columns:minmax(104px,1fr) 2.1fr}#next{font-size:15px}#coach{font-size:16px}}
+#quake{position:absolute;left:8px;bottom:2px;min-width:84px;min-height:50px;padding:0 4px;border:7px solid #0000;border-image:url(house/art/frame.webp) 26/7px stretch;background:#000a padding-box;line-height:18px;font-size:16px;-webkit-tap-highlight-color:#0000}#quake[hidden]{display:none}#quake b,#quake small{display:block}#quake small{font-size:14px;color:var(--soft)}#quake.poor{opacity:.55}#quake:active{transform:scale(.95)}
+#panel .sec{margin:14px 0 2px;color:var(--soft);font-size:16px}
+.up em{display:block;font-style:normal;font-size:13px;line-height:15px;color:var(--soft)}.up.can em{color:var(--ink)}.up em:empty{display:none}
