@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Snare</title>
+<meta name="description" content="Learn a dangerous chess opening in minutes a day. First course: the Charlick Gambit.">
+<meta name="theme-color" content="#0b0a09"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Snare">
+<meta property="og:type" content="website"><meta property="og:title" content="Snare"><meta property="og:description" content="Learn a dangerous chess opening in minutes a day.">
+<meta property="og:url" content="https://alexicek.github.io/snare/"><meta property="og:image" content="https://alexicek.github.io/snare/preview.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
+<link rel="stylesheet" href="house/house.css"><link rel="stylesheet" href="app.css?v=1">
+</head><body class="house">
+<main class="page" id="pages">
+<header class="top-of-page"><torn-window shape="slim" picture="pictures/hall" burst light="76.3 24.6" alt="A chess hall at night, lit by lanterns"></torn-window><h1><gold-text size="39" oneline>Snare</gold-text></h1></header>
+<p class="which">Charlick Gambit <span class="soft">1.d4 e5 2.dxe5 d6</span></p>
+<div class="tabs" role="group" aria-label="Show"><button type="button" data-view="train" aria-pressed="true">Train</button><button type="button" data-view="lines" aria-pressed="false">Lines</button><button type="button" data-view="games" aria-pressed="false">My games</button></div>
+<div id="train"></div><div id="lines" hidden></div><div id="games" hidden></div>
+</main>
+<main id="play" hidden>
+<div class="head"><button type="button" id="out" aria-label="Back"><gold-icon name="back" size="26"></gold-icon></button><h2 id="ptitle"></h2></div>
+<div class="track"><i id="bar"></i></div>
+<div id="board" aria-label="Chess board"></div>
+<div class="under"><div id="chips"></div><div id="say" role="status"></div><div id="btns"></div></div>
+</main>
+<script src="house/house.js"></script><script src="courses/charlick.js?v=1"></script><script type="module" src="app.js?v=1"></script>
+</body></html>
